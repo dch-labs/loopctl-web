@@ -16,7 +16,7 @@ This file holds the model-probe value types: what `list_models`, `ping`, and `mo
 
 ## Behavior notes
 
-A record that states a fact without labeling its source is promoted by both the builders and deserialization, so provenance cannot go missing on you.
+A record that states a fact without labeling its source is promoted by both the builders and deserialization, so provenance cannot go missing.
 
 An undocumented id answers fully `Unreported`, never a plausible zero. The curated table reads `None` for unverified claims and reserves `Some(false)` for documented refusals.
 

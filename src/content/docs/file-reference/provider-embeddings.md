@@ -22,7 +22,7 @@ Both read responses with a bound derived from your dimension and offer optional 
 
 ## Behavior notes
 
-Dimension honesty is enforced. A server answer whose length differs from your configured `dim()` fails as a config-validation error naming both numbers, because embedding models are not interchangeable across a store's lifetime.
+The dimension is enforced. A server answer whose length differs from your configured `dim()` fails as a config-validation error naming both numbers, because embedding models are not interchangeable across a store's lifetime.
 
 OpenAI responses are reassembled by `data[].index` and never by array position, and duplicate or out-of-range sets refuse.
 

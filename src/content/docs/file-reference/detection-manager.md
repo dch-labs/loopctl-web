@@ -14,7 +14,7 @@ Recording runs through `record_operation`, which returns a `DetectedPattern`, pl
 
 Your pure queries are `check_loop_pattern`, `check_convergence_pattern`, and `check_current_pattern`, which checks loop first.
 
-`consume_pending_loop_stop()` clears an unfired stop at run end so the next run isn't killed by repetitions it never produced. Convergence state is deliberately untouched.
+`consume_pending_loop_stop()` clears an unfired stop at run end so the next run is not stopped by repetitions it never produced. Convergence state is deliberately untouched.
 
 Finish with `acknowledge_loop_warning`, `stats()`, and `reset()`, which leaves config alone.
 

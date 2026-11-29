@@ -22,7 +22,7 @@ It holds the reserve your landing must leave room for, and the optional one-pass
 
 Your entry points are `compact_with_reason(messages, turn, reason, sizing)` for the engine's path, `ensure_context_fits` for the host path, and `compact_manual`.
 
-Note that your host path checks its own threshold with `>=`.
+Your host path checks its own threshold with `>=`.
 
 `should_compact(used)`, `is_emergency(used)`, and `compact_reason(used)` give you the manager's own trigger view.
 

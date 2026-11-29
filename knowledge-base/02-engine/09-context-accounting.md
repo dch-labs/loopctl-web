@@ -163,3 +163,7 @@ Read-only visibility: `agent.context_tokens()`, `machine.context_tokens()`, `Tur
 - [Messages](../01-core-data/01-messages.md) — retention classes, what prune may clear.
 - [Tokens and context windows](../09-principles/03-tokens-and-context.md) — why estimates exist at all.
 - [File reference: engine/bare/prune.rs](../07-file-reference/engine-bare-prune.md)
+
+## The anchored length cut (0.7.0)
+
+The length-cut salvage consults ground truth first since 0.7.0. When the attempt's own usage report arms the anchor, the anchored figure decides through the natural trigger before any retry limit. A figure over a line compacts and retries as before. A figure below both lines ends the run with `LoopError::LengthCutNoOutput { used, limit }` and no compaction. A backend that reports no usage, or a run with the window disabled, keeps the compact-and-retry shape. A second truncation measured below both lines fails with `LengthCutNoOutput`, because the measurement outranks the retry count.

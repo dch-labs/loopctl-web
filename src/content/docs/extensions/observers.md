@@ -6,7 +6,7 @@ sidebar:
 
 An observer gets notified about everything that happens in the engine. Runs starting and ending, turns, model replies, streaming text, tool calls, compactions, model switches, and loops.
 
-Observers are read-only spectators. They cannot block anything and they cannot change anything, so reach for [hooks](/extensions/hooks/) when you need control. Sources are `src/observer.rs` and `src/observer/context.rs`.
+Observers are read-only spectators. They cannot block anything and they cannot change anything, so use [hooks](/extensions/hooks/) when you need control. Sources are `src/observer.rs` and `src/observer/context.rs`.
 
 Logging, metrics, progress bars, cost tracking, and live transcript displays are observer jobs.
 
@@ -49,12 +49,13 @@ agent.register_observer(Arc::new(Metrics { requests: AtomicUsize::new(0) }));
 | `on_transport_fallback` | When a turn was rescued by the non-streaming fallback, even when a later policy discards the record | `turn`, the fallback detail |
 | `on_tool_surface_changed` | After any registry mutation changes the advertised surface, with added, removed, and schema-changed names sorted (0.4.1) | the `ToolSurfaceContext` diff and the registry `version` |
 | `on_pre_compaction` | As a compaction pass starts, carrying the pre-pass snapshot | Trigger reason, pre-pass stats such as messages by role and the token estimate |
-| `on_compaction` | Only when compaction actually happened, never on no-ops | Live `CompactTelemetry`: before and after stats, `tokens_saved`, the pass's wall-clock duration |
+| `on_compaction` | Only when compaction happened, never on no-ops | Live `CompactTelemetry`: before and after stats, `tokens_saved`, the pass's wall-clock duration |
 | `on_compaction_failed` | When a pass fails outright. At the run level this is typed `CompactionFailed` or `CompactionStalled`. | The payload-comparable numbers |
 | `on_fallback` | When the breaker switches to a backup model | `from`, `to` |
 | `on_model_switched` | On explicit switch and on every fallback routing change | `from`, `to` |
 | `on_loop_detected` / `on_convergence_detected` | When detection flags a pattern | Pattern text plus repetitions or the action string |
 | `on_budget_warn` | When a [budget gate](/safety/budget-gate/) soft line is crossed, once per run per dimension | The dimension and the numbers |
+| `on_repetition_detected` | When the [stream repetition guard](/core-data/repetition-guard/) aborts a degenerate generation loop (0.7.0) | `turn`, `period_bytes`, `repeats`, `partial_text_bytes` |
 | `on_run_end` | Every run exit: success, error, or cancel | `success`, `error`, `total_turns`, `duration_ms`, `calibration_ratio_bp`, `context_figure`, `unfinished_input` |
 | `reset` | Once per session start | Nothing |
 
@@ -64,13 +65,13 @@ The usage figures on these contexts carry the detail classes since 0.5.0. `Strea
 
 ## The fan-out machinery
 
-How does a notification actually reach your observer? Six mechanics sit under that table:
+Six mechanics sit under that table, and they explain how a notification reaches your observer:
 
 - **One dispatch site per event.** Every `notify_*` lives in the engine's `emission.rs`, and the driver modules never fire observers directly. That centralization is why the table above is exhaustive. No code path can forget a notification, because each has exactly one home.
 
 - **Sequential, in registration order, with no short-circuit.** The host walks its `Vec<Arc<dyn LoopObserver>>` and calls every entry, in order, every time.
 
-- **Panic isolation.** Each callback is wrapped in `catch_unwind`. A panicking observer is logged with its `name()` and the panic message, and the walk continues with the others. That is the same discipline as tool dispatch, where one bad citizen cannot take your run down.
+- **Panic isolation.** Each callback is wrapped in `catch_unwind`. A panicking observer is logged with its `name()` and the panic message, and the walk continues with the others. That is the same discipline as tool dispatch, where one failing component cannot take your run down.
 
 - **Run boundary ordering across observers and hooks.** At run start, observers go first and hooks follow. At run end, hooks go first and observers follow, so your `on_run_end` observer sees a state where auto-commit-style hooks have already done their work.
 
@@ -84,9 +85,9 @@ Pair `on_tool_pre` with `on_tool_post` by `tool_call_id`, never by arrival order
 
 Compare `on_tool_call_received` with `on_tool_pre` the same way. The first fires once per call and carries the input. The second fires once per attempt and does not.
 
-## Streaming deltas: two honest warnings
+## Streaming deltas: two warnings
 
-1. **Deltas of failed attempts fire too.** With a `StreamHandler` configured, the engine forwards every accepted event, including fragments of an attempt that later dies and replays. Reset on retry boundaries if you concatenate deltas into output, which is what the accumulator does.
+1. **Deltas of failed attempts fire too.** With a `StreamHandler` configured, the engine forwards every accepted event, including fragments of an attempt that later fails and replays. Reset on retry boundaries if you concatenate deltas into output, which is what the accumulator does.
 
 2. **Keep delta handlers light.** They run inline on the stream-ingestion path, so append to a buffer and return, then render elsewhere.
 
@@ -96,7 +97,7 @@ One special case deserves its own note. An empty `on_thinking_delta` fragment me
 
 Reasoning text never appears in `on_response`, because its `text` field is visible text only. Consume it through `on_thinking_delta`, or read the assembled `MessagePart::Thinking` from the turn-end history snapshot.
 
-## The simple cousin: text_streamer
+## The simple variant: text_streamer
 
 If all you want is printing text as it arrives:
 
@@ -110,7 +111,7 @@ That gives you one consumer, no trait, and no reset bookkeeping. The same failed
 
 ## A ready-made observer: trajectory capture
 
-You do not have to write your own transcript keeper. `memory::trajectory::TrajectoryObserver` listens to these same events and assembles each run into a serializable `TrajectoryRecord`.
+You do not have to write your own transcript recorder. `memory::trajectory::TrajectoryObserver` listens to these same events and assembles each run into a serializable `TrajectoryRecord`.
 
 A record carries per-turn queries and responses, tool calls paired by `tool_call_id`, durations, token totals, and a three-way outcome of `Success`, `Failure`, or `Partial`. A retried call appears once per attempt.
 
@@ -140,7 +141,7 @@ Most subsystems document their own counters inline. Compaction has `loopctl.comp
 
 ## From observer to event stream
 
-Need many consumers of one event stream, say a TUI and a metrics collector and a logger, or consumers living in other tasks? Register one [`EventHub`](/extensions/event-hub/) as your observer and subscribe to its broadcast channel. That is the observer-to-stream adapter.
+Need many consumers of one event stream, such as a TUI, a metrics collector, and a logger, or consumers living in other tasks? Register one [`EventHub`](/extensions/event-hub/) as your observer and subscribe to its broadcast channel. That is the observer-to-stream adapter.
 
 ## Gotchas
 

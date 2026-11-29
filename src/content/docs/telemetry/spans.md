@@ -4,7 +4,7 @@ sidebar:
   order: 2
 ---
 
-A run renders as a trace: three nested DEBUG spans on target `loopctl::engine`, plus named signal events that narrate each decision. Any `tracing-subscriber` collector you run can read them, and an OTLP exporter turns them into a Jaeger or Tempo trace. Source: `src/tracing_spans.rs`.
+A run renders as a trace: three nested DEBUG spans on target `loopctl::engine`, plus named signal events that record each decision. Any `tracing-subscriber` collector you run can read them, and an OTLP exporter turns them into a Jaeger or Tempo trace. Source: `src/tracing_spans.rs`.
 
 The module is always compiled, with no feature flag. Added in 0.5.0.
 
@@ -19,7 +19,7 @@ agent.run            gen_ai.operation.name=invoke_agent  gen_ai.conversation.id=
 
 One `agent.run` per run, one `agent.turn` per settled turn, one `agent.tool` per dispatch. Wire-facing fields carry their final OTel GenAI names from emission, so an exporter you point at them maps the fields one-to-one and renames nothing.
 
-Two nesting details save you a double take. Tool spans parent to the run scope when the engine dispatches them from its state-machine driver, because the turn has already closed.
+Two nesting details are worth knowing. Tool spans parent to the run scope when the engine dispatches them from its state-machine driver, because the turn has already closed.
 
 The turn span also records `gen_ai.request.model` once the request is assembled. A fallback-served turn you inspect is attributed to the model that served it, not the run's starting model.
 
@@ -45,7 +45,7 @@ Three presets cover the common hosts:
 
 ## Signal events
 
-Beyond the tree, the engine narrates its decisions as named DEBUG events on `loopctl::engine`. One decision point per name, one fixed field set per name. Under an OTLP exporter each attaches to the span in whose scope it fired, so one trace reads as the whole story.
+Beyond the tree, the engine records its decisions as named DEBUG events on `loopctl::engine`. One decision point per name, one fixed field set per name. Under an OTLP exporter each attaches to the span in whose scope it fired, so one trace covers the whole run.
 
 | Event | Fires at | Fields |
 |---|---|---|
@@ -59,7 +59,7 @@ Beyond the tree, the engine narrates its decisions as named DEBUG events on `loo
 
 The vocabulary is closed. The names ride `SIGNAL_EVENT_NAMES`, and a pin asserts every emitted name is in the table. None of them carry message content you did not opt into: names, counts, token figures, and model ids.
 
-Figures are honest counts on one scale, the engine's provider-token figure. A pass where no compaction ran reports the conversation unchanged. A failed pass that measured reports its measured figures. Zeros appear only when nothing was ever measured.
+Figures are exact counts on one scale, the engine's provider-token figure. A pass where no compaction ran reports the conversation unchanged. A failed pass that measured reports its measured figures. Zeros appear only when nothing was ever measured.
 
 The `outcome` is settled by the machine's own decision. You read `applied` only when the machine adopts the compacted history, and `noop` only when it accepts the unchanged feed.
 
@@ -72,6 +72,6 @@ Enable the exporters to ship it: [loopctl-otel](/telemetry/exporters/) for OTLP,
 ## Related pages
 
 - [Run metrics](/telemetry/metrics/): the numeric side of telemetry.
-- [Compaction](/engine/compaction/): the passes the compaction signal narrates.
+- [Compaction](/engine/compaction/): the passes the compaction signal records.
 - [Steering](/engine/steering/): the drain the steering signal counts.
 - [File reference: tracing_spans.rs](/file-reference/tracing-spans/)

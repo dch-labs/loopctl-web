@@ -14,7 +14,7 @@ It maintains your last-20 watched-calls window, and that window becomes `ShieldC
 
 A `Block` verdict reaches your model as the soft error `"blocked by safety shield: <reason>"` with zero duration, so your run continues.
 
-A `Warn` verdict logs a tracing warning and lets your call proceed, and an `Allow` verdict simply proceeds.
+A `Warn` verdict logs a tracing warning and lets your call proceed, and an `Allow` verdict proceeds.
 
 Every admitted watched call is recorded through `shield.record_invocation`, so your shield can score repetition. Blocked attempts never enter that record.
 

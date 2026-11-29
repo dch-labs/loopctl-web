@@ -22,7 +22,7 @@ A cache entry goes stale in two ways, and each has its own cure:
 
 | Staleness clock | Meaning | Cure |
 |---|---|---|
-| **Time** | the entry is simply old | **TTL** — "time to live": forget after N units |
+| **Time** | the entry is old | **TTL** — "time to live": forget after N units |
 | **Events** | something happened that invalidates it | **invalidation** — forget when the world changes |
 
 Time-based forgetting is cheap and blunt. Your TTL does not know what changed, only that enough has happened since.
@@ -37,13 +37,13 @@ A 5-turn TTL means your answer is trusted for the next 5 turns of your run, then
 
 ## What gets remembered, and what never does
 
-Before any timing question, your memoizer is picky about what enters the cache:
+Before any timing question, your memoizer is selective about what enters the cache:
 
 - **Only successes are cached.** An error is not an answer. It is a report that the world was in a certain state.
 
 - Retrying a failing call of yours is cheap and might succeed, and caching the failure would freeze it.
 
-- **Write-tool results are never cached.** A write's value is its effect, not its text, and its effect is to evict things.
+- **Write-tool results are never cached.** A write's value is its effect, not its text, and its effect is to evict entries.
 
 - See the write rule below. **Only tools you name are cached.** You declare your cached tools (`Read`, `Glob`, `Grep`) and your write tools (`Write`, `Edit`) explicitly.
 
@@ -59,13 +59,13 @@ The memoizer's key is:
 key = ( tool name,  hash of the input JSON in canonical form )
 ```
 
-**Canonical form** means one agreed spelling for every equivalent input. Here your trick is almost free: the JSON serializer stores object keys in sorted order.
+**Canonical form** means one agreed spelling for every equivalent input. Here the technique is almost free: the JSON serializer stores object keys in sorted order.
 
 So `{"path":"a.rs","line":1}` and `{"line":1,"path":"a.rs"}` serialize to identical bytes and hash to your same key.
 
 Same question, cache hit. Hashing shrinks your input to one number, the same fingerprinting idea as [loop detection](/principles/measuring-repetition/).
 
-The free-ness has a price tag for you: it depends on your serializer's key ordering.
+The low cost has a price: it depends on your serializer's key ordering.
 
 Turning on serde_json's `preserve_order` feature anywhere in your dependency graph would make the two spellings hash differently. That means silent cache misses, never wrong answers, but your cache quietly stops working.
 
@@ -85,13 +85,13 @@ expired  ⇔  current_turn.saturating_sub(entry.turn_inserted) ≥ ttl_turns
 //            ttl 0 caches nothing; 1 expires on the turn after insertion
 ```
 
-On a **hit**, four things happen for you, three of which are anti-footguns:
+On a **hit**, four steps follow for you, three of which prevent common mistakes:
 
-1. Your `[cached]` marker is appended, as `"\n[cached]"` onto a Text result. Or a new `" [cached]"` text part is pushed into a Multipart one, so your model knows it is reading a replay.
+1. Your `[cached]` marker is appended, as `"\n[cached]"` onto a Text result. Or a new `" [cached]"` text part is pushed into a Multipart one, so your model can see that it is reading a replay.
 
 2. The result is **re-stamped with your requesting call's id**: a replay must answer the call you are making now, not the call that populated the cache.
 
-3. The **original call's duration is reported**, not ~0, so [health statistics](/safety/tool-health/) keep measuring your real tool instead of discovering an impossibly fast one.
+3. The **original call's duration is reported**, not a near-zero value, so [health statistics](/safety/tool-health/) keep measuring your real tool instead of discovering an impossibly fast one.
 
 4. Your inner pipeline is skipped entirely. That is the point.
 
@@ -119,7 +119,7 @@ Two subtleties make your rule safe in practice:
 
 ## The epoch guard: closing the race
 
-One race survives the rules above, and it is worth seeing in slow motion because it is the classic cache bug:
+One race survives the rules above, and it is worth walking through because it is the classic cache bug:
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
     R->>C: insert result... ← stale answer now cached!
 ```
 
-The read started before your write and finished after the invalidation, so its result describes the pre-write world. It enters your cache after the eviction that was meant to kill it, and would then survive until your TTL expires.
+The read started before your write and finished after the invalidation, so its result describes the pre-write world. It enters your cache after the eviction that was meant to remove it, and would then survive until your TTL expires.
 
 Your memoizer closes this for you with an **epoch counter**, a number that advances on every invalidation:
 
@@ -170,7 +170,7 @@ All of the above in one concrete sequence: cached tools `Read`/`Glob`, write too
 | 9 | `Read("src/main.rs")` | **hit** — the turn-5 entry is replayed; it expires at turn 10 | TTL arithmetic: 9 − 5 = 4 < 5 |
 | 12 | (nothing) | entries from turn ≤ 7 are all expired on sight | lazy eviction: removed when a lookup touches them |
 
-Two things for you to notice: the edit at turn 4 is what keeps your cache correct, while your TTL is what keeps it bounded.
+Two details for you to notice: the edit at turn 4 is what keeps your cache correct, while your TTL is what keeps it bounded.
 
 Remove either and the other's failure mode eventually bites you. And nowhere in the table does a clock appear: "when" is always a turn number for you.
 
@@ -205,13 +205,13 @@ Details on that diagram worth pausing at:
 
 - A replayed answer must answer this call, not the original one.
 
-- Your engine stamps ids authoritatively after the pipeline anyway, so this is belt and suspenders for you.
+- Your engine stamps ids authoritatively after the pipeline, so this is extra safety.
 
 - **A hit replays the original duration.** Your first read took 900 ms, so the hit reports 900 ms rather than 0.
 
 - That way [health statistics](/safety/tool-health/) keep tracking real latency instead of discovering an impossibly fast tool.
 
-- **No capacity limit.** Your cache grows with distinct (tool, input) pairs until entries expire. For your long sessions the fix is a shorter TTL, not hope.
+- **No capacity limit.** Your cache grows with distinct (tool, input) pairs until entries expire. For long sessions the fix is a shorter TTL.
 
 ## The principles, compressed
 
@@ -223,7 +223,7 @@ Details on that diagram worth pausing at:
 
 4. **Your invalidation may over-fire, never under-fire.** Extra evictions are cheap, staleness is corruption.
 
-5. **Your races need epochs.** "Checked before, inserting after" needs a guard, not good intentions.
+5. **Your races need epochs.** "Checked before, inserting after" needs a guard, not convention.
 
 ## Related pages
 

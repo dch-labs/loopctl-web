@@ -62,7 +62,7 @@ A rejection is an `ApiError::config_validation` raised before any request is sen
 
 `Grammar` exists precisely for your local and small-model case, where there is no cloud strict mode but you do control the sampler.
 
-## Fail loud, and be honest about the envelope
+## Failure behavior, and the scope of the guarantee
 
 Two behaviors define this feature.
 

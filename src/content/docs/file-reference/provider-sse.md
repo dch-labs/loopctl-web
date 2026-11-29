@@ -18,7 +18,7 @@ A 1 MiB per-line cap protects you: an endless line is a protocol error, not unbo
 
 Comment lines with a leading `:` are skipped, which is how your keep-alives get handled.
 
-So the reader consumes bytes, splits them into lines, and returns each complete line to whoever asked. It never retries, sleeps, or reconnects, and it does not decide when you give up.
+So the reader consumes bytes, splits them into lines, and returns each complete line to whoever asked. It never retries, sleeps, or reconnects, and it does not decide when to stop retrying.
 
 Treat this layer as a parser, not a reconnector. A dead stream ends without a terminal event, and retry decisions belong to your `StreamHandler`.
 

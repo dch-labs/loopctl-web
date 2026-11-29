@@ -45,14 +45,14 @@ loop:
     none yet?  → wait for more bytes (a partial line survives across chunks)
     take the bytes up to it, trim a trailing b'\r'        ← CRLF handled here
     blank line? → dispatch the accumulated event (data lines joined with \n), reset
-    starts with b':'? → comment: skip (keep-alives die here)
+    starts with b':'? → comment: skip (keep-alives are dropped here)
     "data:" prefix (one optional space)? → append the rest to the current event's data
     "event:" prefix (one optional space)? → record the event name
     anything else → skip (unknown fields are legal SSE; ignore them)
     line longer than 1 MiB? → protocol error
 ```
 
-Watching it eat a chunk boundary makes the byte-orientation obvious:
+One chunk-boundary example makes the byte-orientation obvious:
 
 ```text
 socket chunk 1:  b'data: {"type":"content_block_del'
@@ -73,7 +73,7 @@ Anthropic and Gemini have no sentinel. They use their own terminal signals, the 
 
 ## Where retry lives: not here
 
-The SSE layer is a parser and not a reconnector. If your stream dies mid-reply, the reader ends and your provider client reports the events it got, with no fake terminal.
+The SSE layer is a parser and not a reconnector. If your stream fails mid-reply, the reader ends and your provider client reports the events it got, with no fake terminal.
 
 The decision to retry belongs to the [StreamHandler](/core-data/stream-events/), one layer up. That layer owns backoff, rate-limit honoring, and non-streaming rescue.
 
@@ -96,7 +96,7 @@ Three symptoms point at the real cause:
 
 - A stream that ends silently almost always means the terminal event never arrived. Look for `truncated` outcomes in your handler logs rather than for exceptions.
 
-- Gibberish or empty events usually mean your base URL is wrong for the protocol, such as pointing an OpenAI client at a non-OpenAI path.
+- Unreadable or empty events usually mean your base URL is wrong for the protocol, such as pointing an OpenAI client at a non-OpenAI path.
 
 - If you implement a custom client over SSE, honor the two invariants the engine depends on. Events must arrive in the standard order, and you must never synthesize a `MessageStop` on failure.
 

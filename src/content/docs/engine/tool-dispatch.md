@@ -6,7 +6,7 @@ sidebar:
 
 When the model asks "run tool X with input Y", that request travels through a carefully ordered pipeline before and after your tool code runs.
 
-This page covers the whole journey, which lives in `src/engine/bare/dispatch.rs`.
+This page covers the whole path, which lives in `src/engine/bare/dispatch.rs`.
 
 ## The per-call pipeline: `execute_tool_call`
 
@@ -42,7 +42,7 @@ flowchart TD
     PARK -- "refused / expired / cancelled" --> BLK
 ```
 
-The diagram has three outcome kinds, and you will meet all of them in your logs.
+The diagram has three outcome kinds, and you will see all of them in your logs.
 
 - **Soft error**: `is_error: true` on an otherwise normal result. The run continues and your model reads the error and adapts. This is the destination for hook blocks, breaker-open refusals, tool errors, panics, unknown tools, and failures that are unrecoverable but not fatal.
 
@@ -89,13 +89,13 @@ Two asymmetries in that ordering are deliberate.
 
 **Detection records before observers fire**, so an observer reacting to a tool result already sees the detection state that includes it.
 
-And **health records under the resolved tool name**, meaning what actually ran after renaming. Your pre-flight gate keys on the requested name, which is the only name that exists before dispatch.
+And **health records under the resolved tool name**, meaning what ran after renaming. Your pre-flight gate keys on the requested name, which is the only name that exists before dispatch.
 
 One 0.3.2 guarantee sits under the `select!`. The pipeline's core in `middleware/tool_call.rs` checks the cancel signal before invoking your tool, so a call that was already cancelled when dispatch reached it never starts.
 
 That removes the reliance on `select!`'s branch order, which could poll a side-effecting tool once before the cancel branch won. The biased select above remains the guard for a cancel that arrives while the tool runs.
 
-### What the tool actually receives: `ToolContext`
+### What the tool receives: `ToolContext`
 
 Your context is built per dispatch as `{ session_id, temp_dir, ..Default::default() }`.
 
@@ -107,7 +107,7 @@ It is removed best-effort when the loop drops. So a tool always has a writable s
 
 Only **successful** calls are recorded, and lossy by design. Input and result are each truncated to **500 characters**, joined as `"tool={name}; input={…}; result={…}"`, and stored as a `Trajectory` entry.
 
-Memory is for gist, while your audit trail keeps the full text. Store failures are logged and swallowed, because memory must never be why your turn failed.
+Memory keeps the gist, while your audit trail keeps the full text. Store failures are logged and swallowed, because memory must never be why your turn failed.
 
 ### The per-call metric
 
@@ -125,7 +125,7 @@ This is one half of loopctl's no-panic guarantee. The other half is that the cra
 
 ### Unknown tool names: two layers
 
-1. **Names never advertised.** Your brain classifies each requested call against the tool list it sent. Unknown names are pre-answered with "tool 'x' is not available" (`is_error: true`) and never dispatched.
+1. **Names never advertised.** The core classifies each requested call against the tool list it sent. Unknown names are pre-answered with "tool 'x' is not available" (`is_error: true`) and never dispatched.
 
 2. **Advertised but missing at dispatch time**, for example renamed via middleware. Your registry or pipeline miss produces `Tool not found: x. Available: a, b, c...`. If you install `UnknownToolMiddleware`, it appends "Did you mean 'a'?" using a similarity match with a default threshold of 0.4. See [middleware](/safety/middleware/).
 
@@ -135,17 +135,17 @@ A failing tool enters the reflect-and-decide loop, which [reflection](/safety/re
 
 1. The **reflector** analyzes the failure, and your default `NoopReflector` marks everything non-recoverable.
 
-2. The **recovery strategy** decides, and the default `ExponentialBackoffRecovery::new(3)` gives up to 3 retries with delays 100ms, 200ms, 400ms, capped at 30s.
+2. The **recovery strategy** decides, and the default `ExponentialBackoffRecovery::new(3)` allows up to 3 retries with delays 100ms, 200ms, 400ms, capped at 30s.
 
 3. On `Retry { delay }` with a **correction**, meaning fixed input or a different tool, the correction is applied and the call re-runs. Your full pipeline, PRE and POST included, fires for every attempt.
 
 4. A hard ceiling `MAX_RECOVERY_ATTEMPTS = 5` overrides everything. So the 6th total call fails your run with `ToolRecoveryExhausted`.
 
-Watch out for the default retry count. `NoopReflector` marks every failure non-recoverable, so stock defaults give each tool exactly one attempt. To get retries, install a reflector that judges recoverability, as [reflection](/safety/reflection/) shows.
+Check the default retry count. `NoopReflector` marks every failure non-recoverable, so the default configuration gives each tool exactly one attempt. To get retries, install a reflector that judges recoverability, as [reflection](/safety/reflection/) shows.
 
-Also watch that detection counts attempts, not calls. Every retry records into your loop detector, so a flaky tool failing 3 times in a row looks to the detector like a repeating operation.
+Detection also counts attempts, not calls. Every retry records into your loop detector, so an unreliable tool failing 3 times in a row looks to the detector like a repeating operation.
 
-The detector's result-hash awareness usually saves you, since different error texts are different results. Identical error texts do stack up.
+The detector's result-hash awareness usually prevents this, since different error texts are different results. Identical error texts still accumulate.
 
 ## Sequential vs parallel dispatch
 
@@ -162,7 +162,7 @@ You choose this per-run with `RunConfig.parallel_tool_dispatch`:
 
 Parallel mode falls back to the sequential path when a batch has fewer than 2 calls.
 
-Setting `max_concurrency: 1` makes parallel behave like sequential on the same code path, which is handy when you debug.
+Setting `max_concurrency: 1` makes parallel behave like sequential on the same code path, which is useful when debugging.
 
 ## What each result carries
 
@@ -183,11 +183,11 @@ pub struct ToolDispatchResult {
 
 The engine stamps `tool_call_id` after the pipeline returns, and it does so unconditionally. So a middleware that returns a stale or fabricated id cannot break the model's call and result pairing.
 
-That covers the case of a cache replaying the first call's id. Tests pin this exact guarantee for you.
+That covers the case of a cache replaying the first call's id. Tests pin this exact guarantee.
 
 **The gate record (0.4.0).** Every gated dispatch emits exactly one `GateDecision` through `on_gate_decision`, ordered `on_tool_pre → gate → on_tool_post` on each dispatch.
 
-It carries the tool, args digest, verdict, rule id and source, reason, and engine-stamped timestamp, which keeps your compositions honest.
+It carries the tool, args digest, verdict, rule id and source, reason, and engine-stamped timestamp, which keeps the record accurate.
 
 A memoize cache hit re-stamps your call id and clears the gate, since a dispatch no gate consulted produces no record.
 
@@ -201,7 +201,7 @@ Those layers cover timeout, permissions, output caps, caching, verification, and
 
 The core, `ToolCallMiddleware`, sits innermost and performs the actual registry lookup with panic isolation. The full page is [middleware](/safety/middleware/).
 
-## Gotchas collected here
+## Gotchas
 
 1. **Every retry re-fires everything**, meaning observers, hooks, detection, and health, per attempt, in both dispatch modes.
 
@@ -217,5 +217,5 @@ The core, `ToolCallMiddleware`, sits innermost and performs the actual registry 
 
 - [Waves](/principles/scheduling-parallel-work/): the planning algorithm behind parallel mode, from scratch.
 - [Middleware](/safety/middleware/): the layers between the engine and your tool.
-- [Reflection](/safety/reflection/): the recovery loop's brains.
+- [Reflection](/safety/reflection/): the recovery loop's decision logic.
 - [Tools](/core-data/tools/): writing the tool itself.

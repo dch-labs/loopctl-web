@@ -78,3 +78,7 @@ One subtlety: `StreamCapable::stream_handler()` never returns `None` — an unse
 
 - [The driver](../02-engine/02-driver-loop.md) — who consumes the bundle.
 - Every component's own page: [observers](01-observers.md), [hooks](02-hooks.md), [memory](03-memory.md), [detection](../03-safety/02-loop-detection.md), [fallback](../03-safety/04-fallback.md), [compaction](../02-engine/06-compaction.md), [stream handler](../01-core-data/04-stream-events.md).
+
+## The repetition guard knob, and the owned fallback handler (0.7.0)
+
+`with_repetition_guard` sets the [stream repetition guard](../01-core-data/09-repetition-guard.md)'s configuration and `repetition_guard()` reads it, always compiled. Installing a stream handler adopts the handler's configuration into the bundle, and a later set restamps the handler's copy. Since 0.7.0 a bundle with no stream handler streams through its own passthrough-shaped fallback handler, which carries the bundle's guard knobs.

@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-By default, a run's only memory is the conversation itself. Install a memory store and your agent also keeps a separate long-term record. Every successful tool trajectory is stored, relevant entries are injected before each turn, and everything is tidied at the end of a successful run.
+By default, a run's only memory is the conversation itself. Install a memory store and your agent also keeps a separate long-term record. Every successful tool trajectory is stored, relevant entries are injected before each turn, and the store is consolidated at the end of a successful run.
 
 Sources: `src/memory.rs`, `src/memory/entry.rs`, and `src/memory/builtin.rs`, plus the 0.3.2 additions (`consolidate.rs`, `extractor.rs`, `file.rs`, `score.rs`). The sibling module `src/memory/trajectory.rs` captures whole runs as records, covered under [Trajectory capture](#trajectory-capture-the-run-as-a-record).
 
@@ -82,7 +82,7 @@ The six categories, briefly. Your engine writes the first one, and you author th
 
 This is a `Vec` behind a read-write lock, built for tests, prototypes, and small agents. It is not for production, because everything vanishes when the process exits. See the persistent backends below instead.
 
-Its retrieve scoring is transparent, and it is worth knowing because it shapes what feels relevant:
+Its retrieve scoring is transparent, and it is worth knowing because it shapes what ranks as relevant:
 
 ```text
 score = 0.5 × entry.relevance
@@ -95,13 +95,13 @@ Matching is case-insensitive substring work, which means neither embeddings nor 
 
 The formula now lives in `memory::score` and is shared by every backend the crate ships, so results rank identically everywhere.
 
-Retrieval stamps access. When a query actually matched, meaning a query word in the text or the whole query inside a tag, it records an access stamp. The next consolidation folds that stamp into `access_count` and `last_accessed`.
+Retrieval stamps access. When a query matched, meaning a query word in the text or the whole query inside a tag, it records an access stamp. The next consolidation folds that stamp into `access_count` and `last_accessed`.
 
 A baseline-only return is delivered but never stamped, so an irrelevant query cannot shield an entry from your decay pass.
 
 ### Growth is bounded only by consolidation
 
-`InMemoryStore` has no capacity limit and no eviction. Consolidation now decays and prunes for real, which is usually enough, but a host that bypasses the engine must call it itself.
+`InMemoryStore` has no capacity limit and no eviction. Consolidation now performs real decay and pruning, which is usually enough, but a host that bypasses the engine must call it itself.
 
 ## Persistent backends
 
@@ -129,7 +129,7 @@ All three backends rank through the same shared scorer, so retrieval behaves ide
 
 ## Writing your own store
 
-Several designs are reasonable. A Postgres-backed store is one, once you note that local files and SQLite are already covered by the shipped backends. So are a vector database with embedding similarity in `retrieve`, a recency-weighted store for what happened lately, or a hybrid of these.
+Several designs are reasonable. A Postgres-backed store is one, because local files and SQLite are already covered by the shipped backends. So are a vector database with embedding similarity in `retrieve`, a recency-weighted store for what happened lately, or a hybrid of these.
 
 The contract is the three verbs, thread-safe through `&self` plus interior mutability, and async.
 
@@ -139,7 +139,7 @@ One rule is pinned in tests because it is the reference for "retrieve must not b
 
 Alongside the long-term store, the `memory::trajectory` module ships a ready-made observer that turns each run into one serializable `TrajectoryRecord`. It holds every turn's query and capture-limited response, every tool call paired by id, durations, token totals, and a three-way outcome.
 
-A retried call appears once per attempt, which is how the recovery story survives. The outcome is `Success`, `Failure`, or `Partial`, and `Partial` means it failed after real progress, a distinction `success: bool` cannot express.
+A retried call appears once per attempt, which is how the recovery record survives. The outcome is `Success`, `Failure`, or `Partial`, and `Partial` means it failed after real progress, a distinction `success: bool` cannot express.
 
 ```rust
 let observer = Arc::new(TrajectoryObserver::in_memory());   // records() hands finished records over
@@ -147,7 +147,7 @@ let observer = Arc::new(TrajectoryObserver::in_memory());   // records() hands f
 agent.register_observer(observer);
 ```
 
-Records are plain data with no engine types, so they can feed experience extraction, debugging, or bug reports. Apply your own redaction policy first, because the captured text is plaintext. The optional JSONL ledger grows without bound, and its directory is yours to rotate.
+Records are plain data with no engine types, so you can feed them to experience extraction, debugging, or bug reports. Apply your own redaction policy first, because the captured text is plaintext. The optional JSONL ledger grows without bound, and its directory is yours to rotate.
 
 Do not confuse the two trajectories. `MemoryCategory::Trajectory` is a memory entry about one tool call, written by the engine into your store. `memory::trajectory::TrajectoryRecord` is a whole-run record, captured by an observer you register. Details and defaults are in the [file reference](/file-reference/memory-trajectory/).
 
@@ -156,13 +156,13 @@ Do not confuse the two trajectories. `MemoryCategory::Trajectory` is a memory en
 Behind the `vector_index` feature (0.3.1) live the two traits that every semantic-retrieval memory store is built from, plus dependency-free reference implementations:
 
 - `EmbeddingProvider` turns text into an `Embedding`, which is a vector and its dimension. It has one required method, `embed(&str)`, and a provided `embed_batch` that loops `embed` and preserves input order.
-- `VectorIndex` is a nearest-neighbour store keyed by `Uuid`. `add` upserts, and `search` returns the cosine-scored top-k sorted descending with an id tiebreak. `remove` is idempotent, and a dimension mismatch surfaces as `LoopError::Memory`.
+- `VectorIndex` is a nearest-neighbor store keyed by `Uuid`. `add` upserts, and `search` returns the cosine-scored top-k sorted descending with an id tiebreak. `remove` is idempotent, and a dimension mismatch surfaces as `LoopError::Memory`.
 
 Both traits are object-safe async with boxed futures, exactly like `LoopMemory`. A store can therefore hold a `Box<dyn EmbeddingProvider>` and a `Box<dyn VectorIndex>` and swap backends without touching its contract.
 
 Two reference implementations ship with the traits. `LinearVectorIndex` is a brute-force O(n) cosine scan, deliberately simple, and it is the correctness oracle that your faster indexes must match.
 
-`HashingEmbedder` is deterministic with no network and no API key, so you can use it to exercise the layer in tests but not for real retrieval. A free `cosine_similarity` helper rounds it out. Details are in the [file reference](/file-reference/memory-vector/).
+`HashingEmbedder` is deterministic with no network and no API key, so you can use it to exercise the layer in tests but not for real retrieval. A free `cosine_similarity` helper completes the set. Details are in the [file reference](/file-reference/memory-vector/).
 
 ## The semantic tiers
 
@@ -172,7 +172,7 @@ The substrate now has real tiers behind it, shipped in 0.4.0:
 |---|---|---|
 | `VectorMemoryStore` | The semantic `LoopMemory` backend behind the `vector_memory` feature. It embeds entries through an `EmbeddingProvider`, blends vector similarity with keyword and tag overlap on retrieve, and prunes or merges with index eviction on consolidate. Build one with `VectorMemoryStore::new(embedder, index)`, which swaps tiers in one constructor call. | In-crate |
 | Real embedders | `OllamaEmbedder` is local, uses the native `/api/embed` route, and is key-free. `OpenAiEmbedder` uses `/v1/embeddings` with Matryoshka truncation. See [embeddings](/providers/embeddings/). | `openai` or `ollama` plus `vector_index` |
-| `loopctl-hnsw` | The HNSW `VectorIndex` companion, which gives approximate nearest-neighbour search at scale and matches `LinearVectorIndex`'s ordering contracts. | Companion crate |
+| `loopctl-hnsw` | The HNSW `VectorIndex` companion, which gives approximate nearest-neighbor search at scale and matches `LinearVectorIndex`'s ordering contracts. | Companion crate |
 | `loopctl-vector` | External stores as `VectorIndex` backends. **Qdrant** is a dedicated vector database, so memory is shared across sessions and hosts. **pgvector** is one `vector(n)` table inside the Postgres your team already runs. Each sits behind its own feature, with auto-provisioning, connect-time shape validation, and degenerate-vector rejection. | Side-workspace crate |
 
 Every tier answers the same golden-set bar. That is a fixed set of queries with known-relevant entries and a precision gate of 80% or better. You can run it against every backend, because a new store is only as good as its recall.
@@ -183,19 +183,19 @@ Degenerate vectors, meaning zero-norm or non-finite ones, reject loudly on the e
 
 The engine's per-turn injection is passive. It is bounded by `memory_top_k` and queried on the turn's input. `SearchMemoriesTool` in `memory::search_tool` is the active half. It is a read-only, concurrency-safe `Tool` that your model calls as `search_memories` when it decides the context is missing something.
 
-You can watch a small model deep in a task recall the fact demoted three compactions ago instead of hallucinating past the gap.
+A small model deep in a task can recall a fact demoted three compactions ago instead of hallucinating past the gap.
 
 Several details shape it:
 
 - Its schema is written for small-model selection. There is `query` and an optional `limit`, and a missing limit defaults to 5, clamped to the schema maximum of 10.
-- A search for zero results is useless, so zero clamps up to one. That is a deliberate deviation from the crate-wide rule you may expect, where zero disables a limit.
+- A search for zero results returns nothing useful, so zero clamps up to one. That is a deliberate deviation from the crate-wide rule you may expect, where zero disables a limit.
 - Output is model-facing text: one `[N] (category)` line per entry, truncated on character boundaries to a per-entry budget of 1,000 characters by default. It carries the same provenance framing as passive injection, and `provider-derived` entries are excluded unless you call `include_provider_derived()`.
 - The tool opts out of trajectory recording by returning `false` from `records_trajectory()`. A search tool that recorded would store its own answers, and the next search would return them.
 - `with_name` renames the tool and its schema together, so the registry key and your model's call never diverge. The standard middleware compose unchanged, so memoize caches identical queries and the breaker degrades repeated retrieve failures.
 
 ### The full loop: evict, demote, recall
 
-Put this together with [compaction's demotion sink](/engine/compaction/#demotion-evicted-is-not-destroyed) and it closes the context-quality story. What compaction evicts is demoted into memory, and your model pulls it back on demand.
+Put this together with [compaction's demotion sink](/engine/compaction/#demotion-evicted-is-not-destroyed) and the context-quality design is complete. What compaction evicts is demoted into memory, and your model pulls it back on demand.
 
 A real run pins the headline. `TruncatingCompactor` evictions demote into a `VectorMemoryStore`, and the tool recalls the demoted fact with its `trajectory` category named.
 
@@ -205,7 +205,7 @@ The crate can turn its own recorded runs into memories. `memory::extractor` read
 
 - **Recovery** as `ErrorPattern`: a failed tool call whose tool later succeeded means the fix was found. The memory pairs the failing tool with retry advice, so the next run starts from the fix.
 - **Strategy** as `Strategy`: a successful run that chained three or more tool calls yields follow-this-order advice abstracted from the observed sequence.
-- **Waste** as `Insight` tagged `optimization`: three or more calls to one tool within a single turn is the loop smell worth reporting. Sequential same-tool calls across turns are ordinary work and are deliberately unmined.
+- **Waste** as `Insight` tagged `optimization`: three or more calls to one tool within a single turn is the repetition pattern worth reporting. Sequential same-tool calls across turns are ordinary work and are deliberately unmined.
 
 The default strategy is heuristic: deterministic template mining, offline, with no keys and no tokens.
 
@@ -227,7 +227,7 @@ A store that only grows gets worse, because duplicates crowd retrieval and stale
 
 2. **Merge.** Near-duplicates fold into the highest-quality member, which means Jaccard token similarity at or above 0.6 in the same category. Tags union, access counts sum, and corroboration raises relevance.
 
-3. **Prune.** Anything below the floor goes, by decayed relevance or by composite quality. The relevance half preserves the historical contract, so a fresh low-relevance entry is dropped immediately. The quality half is what finally lets stale, never-accessed knowledge age out.
+3. **Prune.** Anything below the floor goes, by decayed relevance or by composite quality. The relevance half preserves the historical contract, so a fresh low-relevance entry is dropped immediately. The quality half is what allows stale, never-accessed knowledge to age out.
 
 The same primitives are free functions over a `Vec`, so your custom store composes them under its own write lock. The shipped file and SQLite backends do exactly that. Tune the pass with `InMemoryStore::with_consolidation(config)`. Details are in the [file reference](/file-reference/memory-consolidate/).
 
@@ -243,9 +243,9 @@ The same primitives are free functions over a `Vec`, so your custom store compos
 
 5. `MemoryEntry::default()` differs from `new(...)`: the category is `Working` and relevance is 0.5, so prefer the constructor.
 
-6. A store that never consolidates still grows without bound. The engine consolidates after successful runs, but a host that bypasses the engine must call it or prune itself.
+6. A store that never consolidates still grows without bound. The engine consolidates after successful runs, but if you bypass the engine you must call it or prune yourself.
 
-7. Extracted memories are only as good as the runs they came from. A heuristic pass mines shapes rather than truth, so review a new setup's store once before you trust it blind.
+7. Extracted memories are only as good as the runs they came from. A heuristic pass mines shapes rather than truth, so review a new setup's store once before trusting it.
 
 8. Provider-derived memories, meaning everything your LLM pass authored, are excluded from injection by default. Opt in with `RunConfig::memory_include_provider_derived`, and treat what you opt into as untrusted text, because it is model output rather than verified fact.
 

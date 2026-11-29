@@ -115,3 +115,7 @@ Keep both and each covers the other's blind spot. The same two-layer shape — p
 - [Stream events](../01-core-data/04-stream-events.md) — where both layers are wired.
 - [Backoff and jitter](05-backoff-and-jitter.md) — the retry math the reactive ladder uses.
 - [Circuit breakers](06-circuit-breakers.md) — where rate-limit escalation lands.
+
+## The hintless ramp (0.7.0)
+
+A 429 with no parseable `Retry-After` used to sleep a flat `default_delay`, 5 s. Since 0.7.0 the wait doubles on each consecutive hit, 5, 10, 20 s, up to `max_delay`, 60 s, capped at 20 doublings. A present hint is still honoured exactly as `min(hint, max_delay)`. The ramp exists because a flat 5 s ladder never outlasts a quota window measured in minutes.

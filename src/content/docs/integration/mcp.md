@@ -43,7 +43,7 @@ The optional prefix namespaces your imported tools as `fs__read_file`, so multip
 Seven behaviors are worth knowing:
 
 - **Every `tools/call` has a timeout.** The default is 60s, and you tune it with
-  `provider.with_call_timeout(...)`. A wedged server costs you one soft error result that
+  `provider.with_call_timeout(...)`. A stalled server costs you one soft error result that
   names the tool and the budget, and it never hangs your loop.
 
 - **Imported tools declare `is_concurrency_safe: false`.** That is the conservative
@@ -68,14 +68,14 @@ Seven behaviors are worth knowing:
 
 - **`client.reconnect(&retry_config)` re-establishes a dropped stdio or HTTP connection**
   with the same backoff strategy your stream handler uses. In-process clients cannot
-  reconnect, since there is nothing to re-dial.
+  reconnect, since there is no connection to re-establish.
 
-- **The child process dies with the client handle.** The transport kills it and
-  force-kills after a 3s grace, so do not fight it with your own `kill_on_drop`.
+- **The child process is terminated with the client handle.** The transport terminates it and
+  force-kills after a 3s grace, so leave `kill_on_drop` unset.
 
 ### The bridging rules, precisely
 
-Five corners of the conversion are not visible from the happy path:
+Five cases of the conversion are not visible from the happy path:
 
 - **Annotation polarity is asymmetric.** An imported tool with no `annotations` block is
   treated as destructive, because an absent `destructiveHint` means assume destructive. An
@@ -97,7 +97,7 @@ Five corners of the conversion are not visible from the happy path:
   connections are faster here. Your stdio transport inherits the child's stderr, so server
   logs surface in yours.
 
-- **An interactive MCP server can wedge.** A server that keeps asking for elicited input,
+- **An interactive MCP server can stall.** A server that keeps asking for elicited input,
   meaning `input_required`, gets no answers from loopctl's fixed client handler.
 
   It then surfaces as a rounds-exceeded error after the server's own cap, which is one soft error rather than a hang.
@@ -173,7 +173,7 @@ parseable-object payload emitted as `structuredContent` beside the text lane. Th
 parses the payload's last text part, so a prose-plus-JSON multipart round-trips its
 structured lane.
 
-A hint that lies, meaning prose or a non-object, keeps the text lane with a warning.
+A hint that misrepresents the payload, meaning prose or a non-object, keeps the text lane with a warning.
 
 ## The conversion layer, briefly
 
@@ -186,7 +186,7 @@ Outbound, your `ToolSchema` becomes an MCP tool, and the `tool` field maps to `n
 ## Gotchas
 
 1. MCP tool names follow a convention, `^[a-zA-Z0-9_-]{1,64}$`, and strict clients reject
-  others. loopctl imposes no rules, so name your served tools sanely.
+  others. loopctl imposes no rules, so give your served tools conforming names.
 
 2. The in-process transport needs a running tokio runtime, because it spawns a task. A
   leaked in-process client leaks its server task.

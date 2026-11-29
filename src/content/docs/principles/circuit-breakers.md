@@ -6,13 +6,13 @@ sidebar:
 
 Your retries answer "the last call failed, so try again?"
 
-But retries have no memory: call number 500 into a dead service gets exactly the same eager retry as call number 2.
+But retries have no memory: call number 500 into an unavailable service gets exactly the same eager retry as call number 2.
 
-A **circuit breaker** adds that memory. After enough consecutive failures it decides to stop calling for a while, and later, carefully, tests whether the thing came back.
+A **circuit breaker** adds that memory. After enough consecutive failures it decides to stop calling for a while, and later, carefully, tests whether the service recovered.
 
 The name comes from your electrical panel: when a circuit draws too much current, the breaker **trips** and cuts the flow to protect the wiring.
 
-Flipping it back on immediately would re-trip it again, so you fix the fault first and then reset. The software pattern, an old and industry-standard one, copies the whole dance.
+Flipping it back on immediately would re-trip it again, so you fix the fault first and then reset. The software pattern, an old and industry-standard one, copies the same sequence.
 
 ## The three states
 
@@ -31,29 +31,29 @@ stateDiagram-v2
 
 - This is where every breaker of yours starts, and where a healthy system stays. **Open** means tripped. Your calls are **refused without being attempted**.
 
-- This is the entire point: failing fast instead of hanging on a call that was going to time out anyway. A cooldown clock starts.
+- This is the entire point: failing fast instead of hanging on a call that would time out. A cooldown clock starts.
 
 - **Half-open** is your experiment. After the cooldown, the breaker lets **exactly one** of your calls through as a probe.
 
 - If the probe succeeds, the breaker closes and normal life resumes for you. If it fails, the breaker opens again with a fresh cooldown.
 
-Why is the probe a single call? If the service is still down and you let all your traffic probe it, you have rebuilt the thundering herd the cooldown had cured. One cautious request, then decide.
+The probe is a single call for a reason. If the service is still down and you let all your traffic probe it, you have rebuilt the thundering herd the cooldown had cured. One cautious request, then decide.
 
-## Why this is more than "retry with extra steps"
+## Why this is more than retrying
 
 Compare the two policies against a 5-minute outage for you, with a 2-minute timeout per call:
 
 | | Plain retries | Breaker |
 |---|---|---|
 | Call during outage | attempts, hangs 2 min, fails, backs off, attempts again... | refused **instantly** |
-| Cost while broken | every caller burns timeouts and backoff budget | one refusal message |
-| Recovery after fix | traffic was still hammering. First retry succeeds, fine | one probe confirms, then full traffic resumes |
+| Cost while broken | every caller spends timeouts and backoff budget | one refusal message |
+| Recovery after fix | traffic was still retrying. First retry succeeds, fine | one probe confirms, then full traffic resumes |
 
 Your breaker's value is the **open** state: converting slow failures into fast ones, for everyone, until there is evidence the target is healthy again.
 
 The probe is your evidence-gathering step. Recovery must be proven, not assumed.
 
-A single lucky success amid an outage would otherwise slam the door open and re-trip everything you rely on.
+A single lucky success amid an outage would otherwise resume full traffic and re-trip everything you rely on.
 
 ## loopctl has two breakers
 
@@ -72,7 +72,7 @@ Your model breaker's "open" is softer in effect. It does not refuse your run, it
 
 Its half-open is called `Recovering`, and its trip routes to a chain of backups. Each of them gets its own limited failure budget of 2 strikes before your chain advances on.
 
-When the whole chain is spent and the cooldown has not elapsed, your run fails honestly with `FallbackExhausted`.
+When the whole chain is spent and the cooldown has not elapsed, your run fails explicitly with `FallbackExhausted`.
 
 ## The subtle rules, and the reasons
 
@@ -84,11 +84,11 @@ Letting it close your breaker would re-open the floodgates on stale evidence. On
 
 Compare a thermometer that worked yesterday: it does not prove today's fever is gone.
 
-**2. Half-open refuses everyone but the probe, and the probe has a lease.** If your probe call vanishes, cancelled or dropped as a task, a naive breaker waits in half-open. It sits there wedged.
+**2. Half-open refuses everyone but the probe, and the probe has a lease.** If your probe call vanishes, cancelled or dropped as a task, a naive breaker waits in half-open. It sits there stuck.
 
 loopctl's probe carries a **lease** of 30 s, and yours needs one too. When it expires, the breaker re-arms as if your probe failed, with a fresh cooldown, so a lost probe cannot strand your machine.
 
-**3. A failure arriving while open restarts the cooldown clock.** It is fresh bad news about the present rather than history, so your wait to probe again should count from now.
+**3. A failure arriving while open restarts the cooldown clock.** It is fresh evidence of failure about the present rather than history. Your wait to probe again should count from now.
 
 One loopctl-specific rule sits on your model breaker: a **rate-limit** failure during a recovery probe re-trips instantly, because your provider is explicitly saying "no more load".
 
@@ -104,7 +104,7 @@ State diagrams show the moves. The side effects are where your semantics live. H
 | `Fallback → Recovering` | before a turn: `elapsed ≥ 60s` (`recovery_timeout`) | `primary_success_count = 0` — the probe starts with a clean slate |
 | `Recovering → Primary` | 2nd probing success (`recovery_successes_needed`) | everything zeroed, cooldown clock cleared — **and every chain entry's failure count cleared too**: a recovered primary means the backups get a fresh chance as well |
 | `Recovering → Fallback` | a *rate-limit* failure during the probe | immediate re-trip — the provider explicitly said "no more load" |
-| `Recovering` (no move) | a *transient* failure during the probe | only `primary_success_count = 0`; **probation continues** — one blip doesn't waste the cooldown already paid |
+| `Recovering` (no move) | a *transient* failure during the probe | only `primary_success_count = 0`; **probation continues** — one blip does not consume the cooldown already paid |
 | `Primary` (no move) | any success | `consecutive_failures = 0` |
 
 Your per-tool breaker (`Closed / Open / HalfOpen`) has the same shape with more forensic rules:
@@ -117,11 +117,11 @@ Your per-tool breaker (`Closed / Open / HalfOpen`) has the same shape with more 
 | `HalfOpen → Open` | the probe fails | cooldown restarts from this failure |
 | `HalfOpen → Open` | the probe's **lease expired** (30s, `probe_timeout`) | `last_failure_time` *backdated to the lease's end* — a vanished probe counts as failed from when it should have answered |
 | `Open` (no move) | a success arrives | **ignored** — it was started before the trip. It describes the pre-breakage world |
-| `Open` (no move) | a failure arrives | `last_failure_time = now` — fresh bad news restarts the wait |
+| `Open` (no move) | a failure arrives | `last_failure_time = now` — fresh evidence of failure restarts the wait |
 
-The backdating in the lease row is the detail worth sitting with. Without it, an expired lease would either strand your breaker half-open forever, a wedge, or restart the cooldown from now.
+The backdating in the lease row is the detail worth attention. Without it, an expired lease would either strand your breaker half-open forever, or restart the cooldown from now.
 
-That hands your dead tool 30 free seconds per probe. Anchoring to the lease end makes your timeline honest.
+That gives a failed tool 30 free seconds per probe. Anchoring to the lease end keeps the timeline accurate.
 
 ## Chain arithmetic: how backups spend out
 
@@ -133,7 +133,7 @@ routing         =  active_model = the FIRST entry that is not failed
 a failed turn while in Fallback  →  the active entry's attempt_count += 1
 ```
 
-So a flaky backup of yours gets two strikes, its own failed turns, then routing advances to the next entry on the following turn.
+So an unreliable backup of yours gets two strikes, its own failed turns, then routing advances to the next entry on the following turn.
 
 Your breaker trips within the chain, per entry, on top of the primary-level breaker.
 
@@ -156,11 +156,11 @@ Your tool breaker offers two APIs that agree at every instant but differ in one 
 
 A telemetry poll of yours that used the mutating gate would eat the probe, and the actual recovery test would be refused as "already probing".
 
-Two functions, one invariant, and no way for you to accidentally spend the slot from the bleachers.
+Two functions, one invariant, and no way for you to accidentally spend the slot from the outside.
 
 ## Refuse softly
 
-Both of your breakers report their refusals as **soft errors** your model can read: *"tool temporarily unavailable: circuit breaker open"*. Your run continues, and your model routes around the sick tool or waits.
+Both of your breakers report their refusals as **soft errors** your model can read: *"tool temporarily unavailable: circuit breaker open"*. Your run continues, and your model routes around the unhealthy tool or waits.
 
 A breaker that crashed your agent to protect it would be trading one failure for a worse one, so see [soft and hard errors](/principles/soft-and-hard-errors/) for the principle.
 

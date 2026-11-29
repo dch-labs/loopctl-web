@@ -14,7 +14,7 @@ They also carry the summarizer-facing budget knobs you need.
 
 ## Behavior notes
 
-The pass is cheap by construction, since only your aged slice is summarized. So a long unattended run pays a small cost per pass instead of one giant rewrite.
+The pass is cheap by construction, since only your aged slice is summarized. So a long unattended run pays a small cost per pass instead of one large rewrite.
 
 Pairs stay safe, because the group boundary snaps to role transitions and tool call and result pairs never straddle the cut.
 

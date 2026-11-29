@@ -14,3 +14,7 @@ Read-only spectators of engine events: one required method (`name`), every event
 - Delta callbacks run on the stream-ingestion path — keep them light; buffer and render elsewhere.
 
 Deep dive: [Observers](../04-extensions/01-observers.md). Event payloads: [context.rs](observer-context.md).
+
+## Changes in 0.7.0
+
+`LoopObserver` carries 25 callbacks. `on_repetition_detected` joined in 0.7.0 with the stream repetition guard's verdict.

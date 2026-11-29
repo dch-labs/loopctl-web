@@ -4,7 +4,7 @@ sidebar:
   order: 9
 ---
 
-A hook has always been able to `ask`, but the engine's only move was an immediate soft error. An unattended run had no way to wait for a decision. Two pieces close that gap.
+A hook has always been able to `ask`, but the engine's only response was an immediate soft error. An unattended run had no way to wait for a decision. Two pieces close that gap.
 
 The ask channel arrived in 0.4.0. It parks the run at the pre-execution boundary when a hook returns `Ask`, then resumes it on an async answer. That boundary is the safe point: no tool has run, and machine state is coherent.
 
@@ -56,7 +56,7 @@ You install a resolver with `LoopManagers::with_ask_resolver(...)` and set a dea
 ## The guarantees
 
 - **Single-use bindings.** The engine awaits per call, and the channel drops its completion slot when the wait ends. A late or duplicate answer from your side is inert, so `Approver::resolve` returns `false` and nothing queues.
-- **Fail-closed everywhere.** An approver dropped after delivering an ask denies it, because `Approver`'s `Drop` drains still-awaiting slots to `Deny`. No run parks forever on an answerer that went away.
+- **Fail-closed everywhere.** An approver dropped after delivering an ask denies it, because `Approver`'s `Drop` drains still-awaiting slots to `Deny`. No run parks forever on a resolver that has been dropped.
 - **Deadlines and cancels deny.** An expired deadline denies with `AskExpired`, sourced by the engine. A cancel during the park ends the run typed `Cancelled`, with one `Cancelled` record.
 - **One record per ending.** Denial-family endings emit at the park. The approval's `AskAllowed` record rides the dispatch result and emits after dispatch returns.
 - **Early stops still record.** When a call stops before dispatching, a pre-detection hard stop or the breaker's refusal, that record lands earlier. A cancellation that cuts dispatch mid-execution is handled the same way.
@@ -93,7 +93,7 @@ store.save(Grant::new("Write", GrantVerdict::Allow,
 
 ### Pin what the user saw
 
-This is the rug-pull defense. `Tool::descriptor_digest()` is default-provided and returns a 16-hex digest over the canonical `{name, description, schema}`. It lets a first-use approval pin what the human actually saw, by storing it with `Grant::with_pinned_descriptor(digest)`.
+This is the defense against a changed tool. `Tool::descriptor_digest()` is default-provided and returns a 16-hex digest over the canonical `{name, description, schema}`. It lets a first-use approval pin what the human saw, by storing it with `Grant::with_pinned_descriptor(digest)`.
 
 A later mismatch means the tool's schema changed, and that mismatch is your re-ask signal. The digest is stable across hosts and `serde_json` map backends.
 

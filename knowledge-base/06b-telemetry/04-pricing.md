@@ -68,3 +68,7 @@ A nightly workflow runs the probe and opens a pull request on drift, so the vend
 - [The budget gate](../03-safety/10-budget-gate.md): the line that spends this table.
 - [Messages](../01-core-data/01-messages.md): the usage classes the math reads.
 - [File reference: pricing.rs](../07-file-reference/pricing.md)
+
+## Delisted tiers, and the table vintage (0.7.0)
+
+The vendored table now reads `pricing_updated` 2026-11-28, still 1,022 rows. Since 0.7.0 a tier the listing delisted prices as unpriced instead of inheriting its base family's rate. Xiaomi's `mimo-v2.5-pro` is the case: the 2026-11-24 refresh dropped its rows while `mimo-v2.5` stayed listed. A dated snapshot of the base model still inherits, a token that merely opens with the tier's letters still inherits, and a `prices.d/` override row keyed at the tier prices it again.

@@ -20,8 +20,8 @@ A zero denominator returns `0.0`, never NaN/inf, which matches the empty-set rea
 
 Your results are not clamped to [0,1], because overflow and utilization reporting legitimately produces values above 1.0.
 
-Large operands are scaled down through a lossless intermediate so precision survives, which you want. A small numerator over a huge denominator stays strictly positive, and boundary values do not collapse to 1.0.
+Large operands are scaled down through a lossless intermediate so precision survives, which you want. A small numerator over a large denominator stays strictly positive, and boundary values do not collapse to 1.0.
 
 Your callers include convergence similarity, health scores, context utilization, and memory relevance.
 
-Deep dive: not user-facing, so this page is the whole story.
+Deep dive: not user-facing, so this page is complete.

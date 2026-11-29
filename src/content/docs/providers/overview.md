@@ -67,7 +67,7 @@ Every client also has a builder, such as `OpenAiClient::builder().with_api_key(.
 - Connection-pool tuning.
 - An injectable `reqwest::Client` when you want full HTTP control.
 
-Base-URL setters trim trailing slashes, so `…/v1/` and `…/v1` are the same thing to your client.
+Base-URL setters trim trailing slashes, so `…/v1/` and `…/v1` are the same to your client.
 
 ## Profile builders: the middle tier
 
@@ -103,7 +103,7 @@ Two consequences are worth having. You never need to duplicate a provider fact o
 
 - **Neutral types.** Every provider's quirks are translated into the same `Message` and `StreamEvent` vocabulary, so your engine is blind to which provider is serving.
 
-- **Honest failure classification.** HTTP 429, 503, and 529 plus their SSE-shaped cousins become `ApiError::RateLimit` with a parsed `Retry-After`. Auth failures fail fast, and a stream cut without its terminal event is reported as truncation rather than as a clean stop.
+- **Clear failure classification.** HTTP 429, 503, and 529 plus their SSE-shaped cousins become `ApiError::RateLimit` with a parsed `Retry-After`. Auth failures fail fast, and a stream cut without its terminal event is reported as truncation rather than as a clean stop.
 
 - **Window disclosure where it exists (0.4.0).** The OpenAI-compatible client answers `model_context_window()` from llama.cpp `/props` and Ollama `/api/show`. Everything else reports `None` and your declared window stands, covered in [context accounting](/engine/context-accounting/).
 
@@ -115,16 +115,16 @@ Two consequences are worth having. You never need to duplicate a provider fact o
 
 - **Wire forensics (0.5.0).** Request ids and rate-limit snapshots ride the typed errors, covered in [wire forensics](/providers/forensics/).
 
-## Provider conventions worth knowing once
+## Provider conventions
 
 | Topic | Behavior |
 |---|---|
-| System prompts | OpenAI takes inline system messages, and that is fine. Anthropic and Gemini reject inline ones mid-conversation, so loopctl folds system messages into the provider's native top-level field. |
+| System prompts | OpenAI takes inline system messages. Anthropic and Gemini reject inline ones mid-conversation, so loopctl folds system messages into the provider's native top-level field. |
 | Tool results | Translated to each provider's shape. Anthropic carries `is_error` flags, Converse uses a status field, and OpenAI plus Gemini convey errors as text. |
 | Images | The data model carries them, and all shipped converters currently drop image parts when building requests. |
 | Empty tool lists | Never sent, because every provider rejects or misreads an empty `tools` array. The field is omitted instead. |
 | Usage reporting | All-zero usage collapses to `None`. Providers report usage at different stream points, and each client latches it correctly for its wire format. |
-| Reply size limits | Response bodies are capped at 10 MB, error bodies at 8 KB, and single SSE lines at 1 MB. A hostile or broken server cannot balloon your memory. |
+| Reply size limits | Response bodies are capped at 10 MB, error bodies at 8 KB, and single SSE lines at 1 MB. A hostile or broken server cannot grow your memory usage without bound. |
 
 ## Per-provider pages
 
@@ -133,7 +133,7 @@ Two consequences are worth having. You never need to duplicate a provider fact o
 - [Gemini](/providers/gemini/) covers the Gemini quirks of model-in-URL and thoughts.
 - [Bedrock](/providers/bedrock/) covers AWS signing, event-stream decoding, and Converse.
 - [Reasoning fidelity](/core-data/reasoning-fidelity/) covers which thinking each provider round-trips.
-- [SSE under the hood](/providers/sse/) covers how streaming bytes become events.
+- [How SSE works](/providers/sse/) covers how streaming bytes become events.
 - [Grammar constraints](/providers/grammar/) covers vLLM `guided_json` for local models.
 - [Embeddings](/providers/embeddings/) covers the `EmbeddingProvider` backends for semantic memory.
 - [Model probes](/providers/probes/) covers discovery, liveness, and metadata before the first turn (0.5.0).

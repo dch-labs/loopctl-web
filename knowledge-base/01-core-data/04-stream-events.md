@@ -282,3 +282,7 @@ The engine forwards every accepted event to [observers](../04-extensions/01-obse
 ## The tool-signature latch (0.6.0)
 
 A tool lane's `PartStart` can carry a complete `ToolCall` with a `signature`. The accumulator latches it onto the slot and the built part keeps the token on close, so a signed call survives the turn. A delta with no matching open lane is still dropped silently, which is why providers must open a lane before signaling into it.
+
+## The repetition guard and the doubling wait (0.7.0)
+
+The handler carries the [stream repetition guard](09-repetition-guard.md), armed by default. A verbatim loop or a one-character runaway ends the attempt with `StreamOutcome::RepetitionDetected { period_bytes, repeats, has_partial_data, events_processed, usage }`. The handler never retries that verdict and never tries the non-streaming rescue, because a fresh attempt replays the same sampling. The completed fallback answer runs the same guard before it is yielded, and the engine's passthrough handler carries the guard too. A hintless rate-limit wait now doubles from `default_delay`, 5 s, on each consecutive hit up to `max_delay`, 60 s. A present `Retry-After` is honoured exactly.

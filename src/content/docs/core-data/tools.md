@@ -60,7 +60,7 @@ The trait's defaults cover most tools. Each one changes how the engine schedules
 | `resource_key(input)` | A shared-resource tag, such as the file path being edited. | Two calls with the same key never run in the same parallel wave. |
 | `is_read_only` | Does this tool change nothing? | Permission layers can auto-approve read-only tools. |
 | `system_prompt` | Extra instructions appended to the system prompt. | A git tool can explain its own conventions. |
-| `descriptor_digest()` | A 16-hex fingerprint of `{name, description, schema}` over canonical JSON. | First-use approval can pin what the user actually saw. A changed digest is the re-ask signal, and the default derives it automatically. See [approvals](/safety/approvals/). |
+| `descriptor_digest()` | A 16-hex fingerprint of `{name, description, schema}` over canonical JSON. | First-use approval can pin what the user saw. A changed digest is the re-ask signal, and the default derives it automatically. See [approvals](/safety/approvals/). |
 | `records_trajectory()` | Should calls to this tool become memory entries? Default `true`. | A tool that recorded its own answers would find them in the next search, so `SearchMemoriesTool` opts out. |
 
 ## A complete tool, three ways
@@ -156,12 +156,12 @@ let out = out.with_hint(DisplayHint::Diff);            // how a UI should render
 
 ### Soft and hard failure
 
-Two very different ways to fail, and the difference decides whether the run survives:
+A tool can fail in two very different ways, and the difference decides whether the run survives:
 
 | Kind | Shape | What happens to the run |
 |---|---|---|
 | Soft failure | `Ok(ToolOutput { is_error: true, ... })` or an `Err(ToolError)` returned from `call` | The error text is fed back to the model. The run continues, and the model can adapt. |
-| Hard failure | The engine gives up: cancel, loop detected, retries exhausted | The run ends with a `LoopError`. |
+| Hard failure | The engine stops: cancel, loop detected, retries exhausted | The run ends with a `LoopError`. |
 
 A panicking tool is caught with `catch_unwind` and becomes a soft failure. The model sees "tool 'x' panicked: ..." and the run continues.
 
@@ -183,7 +183,7 @@ A tool can also stamp a retention class on its output with `ToolOutput::text(...
 
 Nine variants cover tool failure: `NotFound`, `InvalidInput`, `Execution`, `Permission`, `FileNotFound`, `Timeout`, `Cancelled`, `Io`, and `Json`.
 
-Each one carries advice for the model. Invalid input means fix the arguments. Permission means ask the user. Timeout means try a longer timeout. loopctl's recovery machinery builds on this list, so pick the honest variant when you return an error.
+Each one carries advice for the model. Invalid input means fix the arguments. Permission means ask the user. Timeout means try a longer timeout. loopctl's recovery machinery builds on this list, so pick the accurate variant when you return an error.
 
 ## ToolContext
 
@@ -269,7 +269,7 @@ The crate ships five families of ready-made tools behind four feature flags. You
 
 | Family | Feature | Tools | Deep dive |
 |---|---|---|---|
-| Planning | `builtin_tools` | `Think`, the no-side-effect scratchpad | — |
+| Planning | `builtin_tools` | `Think`, the side-effect-free planning tool | — |
 | Reading | `builtin_tools` | `Read`, line-aware reads over a pluggable `ContentSource` | [read tooling](/file-reference/tool-builtin-read/) |
 | Filesystem | `fs_tools` | `Write`, `Edit`, `MultiEdit`, `FileViewer`, plus `FileSource` | [fs family](/file-reference/tool-builtin-fs/) |
 | Search | `search_tools` | `Glob`, `Grep`, `CodeSearch`, `Tree`, plus `FsSearchSource` | [search family](/file-reference/tool-builtin-search/) |
@@ -281,18 +281,18 @@ That matches the naming convention models see in other agent tools. If you wrote
 
 ### ThinkTool
 
-ThinkTool is the planning scratchpad. It advertises exactly one field: `think(thought)`, which returns the constant reply `"ok"`.
+ThinkTool is the model's planning tool. It advertises exactly one field: `think(thought)`, which returns the constant reply `"ok"`.
 
 An acknowledgement is not the point. The thought is already in the conversation, so echoing it back would double its token cost.
 
-The description is the point. It is written as an instruction template: restate the goal, list the options, check the plan, decide. This tool teaches the procedure, which on small local models is the cheap version of thinking before you act.
+The description is the point. It is written as an instruction template: restate the goal, list the options, check the plan, decide. This tool teaches the procedure, which on small local models is an inexpensive substitute for thinking before you act.
 
-Three more facts about the built-ins:
+Four more facts about the built-ins:
 
 - `is_read_only()` and `is_concurrency_safe()` are `true` for the read-only families by definition. The shell family gates concurrency per command through a read-only allowlist, covered in the [shell family page](/file-reference/tool-builtin-shell/).
 - A missing field or a wrong-typed field is a `ToolError::InvalidInput` naming the field and its expected type. You never get a silent default.
 - Registration is the only way any of them enters a session.
-- The fs family accepts the path-key spellings your model actually sends, `path` where `file_path` was expected and back, with canonical precedence and errors naming what arrived (0.4.1). See the [fs family page](/file-reference/tool-builtin-fs/).
+- The fs family accepts the path-key spellings your model sends, `path` where `file_path` was expected and back, with canonical precedence and errors naming what arrived (0.4.1). See the [fs family page](/file-reference/tool-builtin-fs/).
 
 ## Schema rules
 

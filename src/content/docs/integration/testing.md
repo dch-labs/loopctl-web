@@ -4,7 +4,7 @@ sidebar:
   order: 5
 ---
 
-Testing an agent against a live model is slow, flaky, and it costs you money. The `testing` feature in loopctl gives you a scripted fake model client and fake tools.
+Testing an agent against a live model is slow, unreliable, and it costs money. The `testing` feature in loopctl gives you a scripted fake model client and fake tools.
 
 Your agent logic therefore runs end-to-end in milliseconds with zero network.
 
@@ -31,7 +31,7 @@ let client = MockApiClient::new("test-model").with_responses(vec![
 ]);
 ```
 
-Seven behaviors make it pleasant to work with:
+Seven behaviors define the mock:
 
 - **Your script replays.** The last queued response repeats forever, so a run that
   overshoots its script never crashes your test.
@@ -41,7 +41,7 @@ Seven behaviors make it pleasant to work with:
   exercised for real.
 
 - Usage comes back as a fixed 50 input and 25 output tokens, so your token-accounting
-  assertions have something to bite.
+  assertions have fixed values to check.
 
 - `set_model` works, so [`switch_model`](/engine/model-switch/) is testable, and a
   per-request model override is honored. The response names the routed model, so your
@@ -57,7 +57,7 @@ Seven behaviors make it pleasant to work with:
   structured-output parse-failure tests need: feed it prose and watch your error handling
   work.
 - A `tool_constraint` is rejected loudly, because it shapes the tool-calling path that the
-  mock scripts, and a clear error beats a lie.
+  mock scripts, and a clear error is better than a silent incorrect result.
 
 ### The mock's stream, event by event
 
@@ -133,7 +133,7 @@ It ignores its input entirely, so an input-validation test needs a real tool or 
 
 `EnvGuard` is for tests that touch environment variables. It snapshots the named variables, lets you set and remove them, and restores everything on drop, even mid-panic.
 
-It also serializes across the test binary, because parallel tests mutating your environment is UB-adjacent, and it refuses nested guards.
+It also serializes across the test binary, because parallel tests mutating your environment race with each other, and it refuses nested guards.
 
 Two determinism fixtures joined in 0.5.0. `StepClock::new(step)` is a `Clock` whose monotonic half advances one fixed step per read, so every duration your engine measures is an exact multiple of the step.
 
@@ -193,7 +193,7 @@ Cassettes guard provider-shape truth, and golden request bytes guard engine-cons
 
 Deterministic fixtures run through `BareLoop` against a recording mock that captures the exact request-and-options pair of every outbound call. Canonical-JSON snapshots land in `tests/golden/`, one file per scenario.
 
-Object key order is never a contract, and array order is pinned, which covers your message order and your tool schema order in registration order. A red golden can only mean your construction drifted, and there is no re-record to hide behind.
+Object key order is never a contract, and array order is pinned, which covers your message order and your tool schema order in registration order. A red golden can only mean your construction drifted, and there is no re-record to fall back on.
 
 Regeneration is a deliberate, reviewed act. Run `UPDATE_GOLDENS=1 cargo test --test golden_requests`, then read the diff like code.
 
@@ -211,7 +211,7 @@ Five families cover the behaviors every `ApiClient` must uphold:
 | `error_taxonomy` | 401/403 become `Auth`, 429/503/529 become `RateLimit` carrying the recorded `Retry-After` exactly, and the rest type as `Http` |
 | `options_honoring` | The model override reaches the wire bytes, and `include_usage` agrees with the scenario |
 
-The fixture is the oracle: expected numbers, reasons, and retry values are parsed from the recorded bytes, never hardcoded. Silence is not a verdict, so a family counts as exercised only where a check actually adjudicated a fixture, and `n/r` cells in the generated matrix name what closes them.
+The fixture is the oracle: expected numbers, reasons, and retry values are parsed from the recorded bytes, never hardcoded. Silence is not a verdict, so a family counts as exercised only where a check adjudicated a fixture, and `n/r` cells in the generated matrix name what closes them.
 
 `make conformance` runs the suite, and the rule in `TESTING.md` is that a new provider ships with a green conformance run. The suite proves itself too: one test plants a violation in a copy of a recorded fixture, in memory, and asserts the battery reports it.
 
@@ -235,4 +235,4 @@ Both live in the crate's `tests/` under `cassettes/` and `golden/`, and `TESTING
 
 - [API client](/core-data/api-client/) covers what the mock implements.
 - [The repo's own tests](https://github.com/dch-labs/loopctl) are `tests/*.rs`, and they
-  are the best recipe book.
+  are the best worked examples.

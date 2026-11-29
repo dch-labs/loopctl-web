@@ -2,7 +2,7 @@
 title: "crates/hnsw"
 ---
 
-This companion crate gives you approximate-nearest-neighbour search for [`VectorMemoryStore`](/extensions/memory/). It is an HNSW, a Hierarchical Navigable Small World, implementation of `VectorIndex`.
+This companion crate gives you approximate-nearest-neighbor search for [`VectorMemoryStore`](/extensions/memory/). It is an HNSW, a Hierarchical Navigable Small World, implementation of `VectorIndex`.
 
 It is the scale tier sitting between the linear reference index and the external stores, and it publishes after loopctl like the other companions.
 

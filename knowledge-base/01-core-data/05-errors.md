@@ -93,3 +93,7 @@ match agent.run(input, &config).await {
 - [Termination](../02-engine/07-termination.md) — every ending mapped to its code path.
 - [API client errors](03-api-client.md) — the provider-level classification underneath `Api`.
 - [File reference: error.rs](../07-file-reference/error.md)
+
+## Two recoverable errors (0.7.0)
+
+`LoopError::RepetitionDetected { period_bytes, repeats, usage }` ends a turn the repetition guard aborted. The degenerate message was never committed, so a retry re-samples the generation, and the usage report of a refused completion rides the error. `LoopError::LengthCutNoOutput { used, limit }` ends a run whose length-cut completion had room to generate, with the anchored figures and no compaction. Raise the client's `max_tokens` or retry.

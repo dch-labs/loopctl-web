@@ -28,7 +28,7 @@ Blank-name and zero-dimension validation run up front, and connect-time shape va
 
 Degenerate vectors are non-finite or zero-norm, which is what `HashingEmbedder` over empty text produces. They reject at `add` and `search` with a named `LoopError::Memory`, and a `k` of `0` returns empty.
 
-The in-process tiers keep their documented `0.0`-similarity fallback, and the external tiers fail loudly instead of diverging silently on you.
+The in-process tiers keep their documented `0.0`-similarity fallback, and the external tiers fail loudly instead of diverging silently.
 
 A pgvector search runs inside one transaction that sizes `hnsw.ef_search` to your `k`. That is transaction-local, so a pooled connection never leaks the setting.
 

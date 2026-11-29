@@ -19,3 +19,7 @@ One struct holding every optional engine component; built by you, consumed by th
 Deep dive: [Managers](../04-extensions/05-managers.md).
 
 - 0.4.0 seams on the bundle: `with_ask_resolver` / `with_ask_timeout` (the ask channel) and `with_clock` / `with_id_gen` (the determinism seams — `FixedClock` + `SeededIdGen` make a run's timestamps and ids byte-reproducible). The budget gate installs per-loop (`BareLoop::with_budget_gate`, by value).
+
+## Changes in 0.7.0
+
+`with_repetition_guard` and `repetition_guard()` carry the stream repetition guard's configuration, always compiled. Installing a stream handler adopts the handler's configuration, and a later set restamps the handler's copy. A bundle with no stream handler streams through its own passthrough-shaped fallback handler, which carries the bundle's guard knobs.

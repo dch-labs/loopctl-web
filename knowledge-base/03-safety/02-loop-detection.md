@@ -119,3 +119,7 @@ If a warning fires and a human (or your code) has dealt with it, `acknowledge_lo
 - [Convergence detection](03-convergence.md) — the sibling detector for repeated *answers*.
 - [Tool dispatch](../02-engine/04-tool-dispatch.md) — where the checks plug in.
 - [File reference: detection](../07-file-reference/detection.md)
+
+## Related: the stream repetition guard (0.7.0)
+
+This detector catches a model repeating tool calls. The [stream repetition guard](../01-core-data/09-repetition-guard.md) catches one repeating text, aborting a turn whose output repeats a 48-byte window four times or runs away on one character for 4 KiB.

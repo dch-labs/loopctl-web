@@ -162,3 +162,7 @@ One more subtle guarantee worth knowing: at the end of **every** run, the engine
 
 - [Errors](../01-core-data/05-errors.md) — the full `LoopError` table.
 - [The state machine](01-state-machine.md) — where terminal states come from.
+
+## Two endings since 0.7.0
+
+`LengthCutNoOutput { used, limit }` ends a run whose length-cut completion had room, with no history evicted. `RepetitionDetected { period_bytes, repeats, usage }` ends a turn whose output the repetition guard refused, booked as a model failure for the fallback breaker. Both are recoverable.

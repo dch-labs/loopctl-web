@@ -17,3 +17,7 @@ The resilience wrapper around every streaming turn: retries, three timeout guard
 - Everything is cancel-aware, including backoff sleeps and the fallback request.
 
 Deep dive: [Stream events](../01-core-data/04-stream-events.md).
+
+## Changes in 0.7.0
+
+`with_repetition_guard(config)` and `repetition_config()` carry the stream repetition guard, armed by default. The abort is `StreamOutcome::RepetitionDetected`, and the fallback answer runs the same guard before it is yielded. A repetition verdict never retries and never triggers the fallback rescue. A hintless rate-limit wait doubles from `default_delay` on each consecutive hit, up to `max_delay`. See [stream repetition guard](stream-repetition.md).

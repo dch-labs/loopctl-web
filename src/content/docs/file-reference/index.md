@@ -12,7 +12,7 @@ You reach for this section when you sit in the code and want to know what the fi
 
 You open a page here to learn what a file owns, which items it exports, and how it behaves. Each page follows the same shape, so you can skim two dozen of them and still know where you are.
 
-Every page keeps the same three sections. The first section names what the file holds and what it sets up for you. The second records how it handles failures, cancel, and configuration, which is where the surprises live.
+Every page keeps the same three sections. The first section names what the file holds and what it sets up for you. The second records how it handles failures, cancel, and configuration, which is where the edge cases are.
 
 Read those notes before you change the file. They tell you what the code assumes, and they mean what they say: a page that says a lock is never held across a call means the authors checked it.
 
@@ -48,6 +48,7 @@ The tables below gather those pages by area, and every row links to the deep div
 | [`stream.rs`](/file-reference/stream/) | Stream events, deltas, stop reasons, the accumulator. |
 | [`stream/handler.rs`](/file-reference/stream-handler/) | `StreamHandler`: retries, timeouts, fallback. |
 | [`stream/rate_limit.rs`](/file-reference/stream-rate-limit/) | Token-bucket rate limiter. |
+| [`stream/repetition.rs`](/file-reference/stream-repetition/) | The stream repetition guard: verbatim loop and one-character runaway detection. |
 | [`structured.rs`](/file-reference/structured/) | Structured (JSON) output: trait, formats, constraints. |
 | [`provider.rs`](/file-reference/provider/) | Provider profiles + shared HTTP plumbing. |
 | [`provider/forensics.rs`](/file-reference/provider-forensics/) | Request ids and rate-limit snapshots captured at HTTP time (0.5.0). |
@@ -77,10 +78,10 @@ The tables below gather those pages by area, and every row links to the deep div
 | File | One line |
 |---|---|
 | [`engine.rs`](/file-reference/engine/) / [`engine/core.rs`](/file-reference/engine-core/) | Module roots (re-exports). |
-| [`engine/core/machine.rs`](/file-reference/engine-machine/) | **The brain**: the pure state machine. |
+| [`engine/core/machine.rs`](/file-reference/engine-machine/) | **The core**: the pure state machine. |
 | [`engine/core/lifecycle.rs`](/file-reference/engine-lifecycle/) | `Loop` trait, `Run`/`Session`/`Turn`, `RunConfig`. |
 | [`engine/core/outcome.rs`](/file-reference/engine-outcome/) | Outcome → error translation. |
-| [`engine/bare.rs`](/file-reference/engine-bare/) | **The hands**: the driver loop and its handlers. |
+| [`engine/bare.rs`](/file-reference/engine-bare/) | **The driver**: the driver loop and its handlers. |
 | [`engine/bare/llm_turn.rs`](/file-reference/engine-bare-llm-turn/) | Building and sending one model request. |
 | [`engine/bare/dispatch.rs`](/file-reference/engine-bare-dispatch/) | The tool-call pipeline and recovery. |
 | [`engine/bare/compact.rs`](/file-reference/engine-bare-compact/) | The driver side of compaction. |
@@ -100,7 +101,7 @@ The tables below gather those pages by area, and every row links to the deep div
 | [`tool/builtin/fs.rs`](/file-reference/tool-builtin-fs/) | `Write`/`Edit`/`MultiEdit`/`FileViewer` + `FileSource` [feature: fs_tools]. |
 | [`tool/builtin/search.rs`](/file-reference/tool-builtin-search/) | `Glob`/`Grep`/`CodeSearch`/`Tree` over a `SearchSource` [feature: search_tools]. |
 | [`tool/builtin/shell.rs`](/file-reference/tool-builtin-shell/) | `Shell` + `Jobs` over a `ShellBackend` [feature: shell_tools]. |
-| [`tool/builtin/think.rs`](/file-reference/tool-builtin-think/) | `ThinkTool`: the planning scratchpad (`Think` since 0.4.0) [feature: builtin_tools]. |
+| [`tool/builtin/think.rs`](/file-reference/tool-builtin-think/) | `ThinkTool`: the model's planning tool (`Think` since 0.4.0) [feature: builtin_tools]. |
 | [`tool/registry.rs`](/file-reference/tool-registry/) | `ToolRegistry` + `FnTool` (runtime-mutable since 0.4.1). |
 | [`tool/selector.rs`](/file-reference/tool-selector/) | The per-turn tool advertisement: `ToolSelector`, `KeywordSelector`, the async family (0.4.1). |
 | [`tool/permission.rs`](/file-reference/tool-permission/) | `PermissionCheck` + `GateDecision`: the decision type and its audit record. |

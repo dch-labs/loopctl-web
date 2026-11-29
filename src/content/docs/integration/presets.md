@@ -4,17 +4,17 @@ sidebar:
   order: 4
 ---
 
-Two profiles encode hard-won tuning for the two worlds agents live in. Frontier models are big, capable, and expensive. Constrained models are small, local, cheap, and easily distracted.
+Two profiles encode the tuned settings for the two regimes agents run in. Frontier models are big, capable, and expensive. Constrained models are small, local, cheap, and easily distracted.
 
 Since 0.4.0 the boundary moved. The small-model profile is what default construction wires, which means `BareLoop::new` installs the builtin-verified pipeline, the goal reminder, and, where the client declares support, strict tool-calls.
 
-`FrontierProfile` is now the named opt-out. The crate's positioning of being small-model-ready by default is present-tense true.
+`FrontierProfile` is now the named opt-out. The crate's positioning of being small-model-ready by default is now accurate.
 
 The sources are `src/presets.rs` and `src/engine/bare/config.rs`.
 
 ## The default wiring: what BareLoop::new installs
 
-Every public constructor over a fresh machine calls `wire_default_profile`, which installs exactly three things:
+Every public constructor over a fresh machine calls `wire_default_profile`, which installs exactly three components:
 
 1. **The builtin-verified pipeline.** It goes into the vacant seam only, so a pipeline your `LoopManagers` already carries is kept untouched. That means `with_pipeline` composes with the default instead of being clobbered.
 
@@ -22,7 +22,7 @@ Every public constructor over a fresh machine calls `wire_default_profile`, whic
 
 2. **A `GoalReminder` contributor** re-injecting your original request past the default cadence.
 
-3. **The strict tool-call constraint,** but only when the client's `supports_tool_constraints()` probe says your client enforces tool schemas. A mock or custom client that answers `false` is left unconstrained rather than lied to.
+3. **The strict tool-call constraint,** but only when the client's `supports_tool_constraints()` probe says your client enforces tool schemas. A mock or custom client that answers `false` is left unconstrained rather than misreported.
 
 Every seam is the public one a host would call, so a later host call replaces or composes on top exactly as before.
 
@@ -37,7 +37,7 @@ The profile still exists as the explicit, self-documenting shape, and it is the 
 | Your model drifts off goal | A `GoalReminder` contributor re-sends the original task every 5 turns |
 | It repeats read-only calls | A memoize layer caches `Read`, `Glob`, and `Grep` with a TTL of 5 turns and path-aware invalidation |
 | It ships broken edits | A verify layer after `Write`, `Edit`, and `MultiEdit`, which is real since 0.4.0 |
-| It emits fat or loose payloads | An output cap of 16,384 chars, strict tool schemas, and a tight context window |
+| It emits oversized or loose payloads | An output cap of 16,384 chars, strict tool schemas, and a tight context window |
 
 Applying it explicitly is still the shape for custom composition:
 
@@ -79,7 +79,7 @@ One gotcha: middleware you chain onto `pipeline_builder()` lands inside the memo
 
 ## FrontierProfile: now the explicit opt-out
 
-This profile is everything plain: a 200k window, 200 turns, and no pipeline, no reminder, and no constraints, which are the v0.1.0-style defaults.
+This profile keeps everything plain: a 200k window, 200 turns, and no pipeline, no reminder, and no constraints, which are the v0.1.0-style defaults.
 
 Since the flip, this is the profile a frontier-model user reaches for to remove the small-model machinery. It stays a self-documenting choice rather than an omission.
 
@@ -99,11 +99,11 @@ It re-emits your first user message verbatim as a system reminder every N turns.
 |---|---|
 | A 7B to 30B local model in a coding agent | The defaults already are Constrained, and `ConstrainedProfile` makes them explicit |
 | A frontier API model, meaning a GPT-4o, Claude, or Gemini class model | `FrontierProfile`, which removes the small-model machinery, so you add layers one at a time as problems appear |
-| A frontier model doing lots of file reading | Frontier plus your own memoize layer |
+| A frontier model doing frequent file reading | Frontier plus your own memoize layer |
 | Any model whose writes you must trust | Keep the default verify layer or bring your own `Verifier` |
 
 ## Related pages
 
 - [Middleware](/safety/middleware/) covers the layers the profile stacks.
-- [Contributors](/extensions/contributors/) is GoalReminder's home turf.
+- [Contributors](/extensions/contributors/) is where GoalReminder is covered.
 - [Session config](/core-data/session-config/) explains what your 32k window means.

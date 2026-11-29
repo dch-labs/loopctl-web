@@ -15,7 +15,7 @@ Four surfaces ride the feature:
 | `session::AgentMetrics` | The typed per-run snapshot: turn counts, latency percentiles, per-tool stats, token totals |
 | `registry` | The static catalog of every metric name, its kind, and its closed label set |
 | `store::MetricsRegistry` | The live value store: one series per name plus label set, read as a snapshot |
-| `MetricsLayer` and `MetricsObserver` | The two collectors: one eats the engine's metric events, one eats its callbacks |
+| `MetricsLayer` and `MetricsObserver` | The two collectors: one consumes the engine's metric events, one consumes its callbacks |
 
 Added in 0.5.0.
 
@@ -74,7 +74,7 @@ assert!(registry::validate("loopctl.embed.requests", &["provider"]).is_none());
 
 Validation is exact. Extra labels, missing labels, and a label carried twice all refuse. So an undeclared name or shape is a counted gap, and you never store data under an invented identity.
 
-Every declared row has at least one emission site in the crate, and `tests/registry_emission_audit.rs` fails the build if a future row ships unwired. That is what makes silence an answer for you: an empty series means the thing did not happen.
+Every declared row has at least one emission site in the crate, and `tests/registry_emission_audit.rs` fails the build if a future row ships unwired. That is what makes silence meaningful: an empty series means the event did not happen.
 
 ## The collectors
 
@@ -118,7 +118,7 @@ let mut agent = BareLoop::new(client, registry, config)
 
 Read `observer.snapshot()` after the run for the filled `AgentMetrics`. Every read returns `None` until its signal has data, and a metric nobody emitted never fabricates a number.
 
-## Reading the rows honestly
+## Reading the rows precisely
 
 Four rows deserve their fine print before you build a panel on them.
 

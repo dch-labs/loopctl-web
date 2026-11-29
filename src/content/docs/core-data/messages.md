@@ -4,7 +4,7 @@ sidebar:
   order: 1
 ---
 
-Everything the model sees is a `Message`. You build them when you hand a conversation to the engine. You read them when you want to know what a run actually sent. Source: `src/message.rs`.
+Everything the model sees is a `Message`. You build them when you hand a conversation to the engine. You read them when you want to know what a run sent. Source: `src/message.rs`.
 
 ## The shape
 
@@ -19,7 +19,7 @@ pub struct Message {
 
 Read the two fields as one rule: a message is a sender plus a bundle.
 
-Why a bundle and not one string? Because one model reply mixes text with tool calls ("Let me check that", then a call), and one user turn can carry several tool results at once. A string holds neither shape.
+One model reply mixes text with tool calls ("Let me check that", then a call), and one user turn can carry several tool results at once. A single string holds neither shape.
 
 ### Roles
 
@@ -29,7 +29,7 @@ Three values cover every sender:
 pub enum Role { User, Assistant, System }
 ```
 
-The naming surprises people, so read the third line carefully.
+The naming is easy to misread, so read the third bullet carefully.
 
 - `User` is a human message. It is also the role that carries tool results, because every major provider expects them as user-side messages. loopctl puts them there for you.
 - `Assistant` is the model's reply. It holds text, tool calls, or both.
@@ -80,7 +80,7 @@ Since 0.4.0, thinking rides the conversation verbatim. Prior turns keep their th
 
 The reason is caching. Every strip rewrote the request prefix, so provider-side prompt caches never hit and you re-prefilled the whole conversation on every call. Keeping history byte-stable keeps the cache hitting.
 
-You pay for that in window space over the reasoning's lifetime, which tightens the compaction cadence on reasoning-heavy models. The newest assistant message always rode its own tool loop with its thinking, because the interleaved-thinking replay contract demands it, and it still does.
+You pay for that in window space over the reasoning's lifetime, which tightens the compaction cadence on reasoning-heavy models. The newest assistant message has always kept its thinking through its own tool loop, because the interleaved-thinking replay contract demands it.
 
 ### Helper methods
 
@@ -98,7 +98,7 @@ MessagePart::tool_result("call_1", "echo", "echo: hi", false)
 part.as_text()                              // Some(&str) only for Text parts
 ```
 
-Reach for `Message::new` whenever a helper does not fit the role or the parts you want.
+Use `Message::new` whenever a helper does not fit the role or the parts you want.
 
 ## Images
 
@@ -110,9 +110,9 @@ let part = MessagePart::Image { source };
 let msg = Message::new(Role::User, vec![part]);
 ```
 
-Gotcha: two limits bite here. Image parts are only valid in `Role::User` messages, and providers reject them in assistant messages.
+Gotcha: two limits apply here. Image parts are only valid in `Role::User` messages, and providers reject them in assistant messages.
 
-Worse, loopctl's own provider clients currently drop image parts when building requests, and each converter notes "not supported in this path". The data model carries images end-to-end, but the built-in clients do not send them yet. If you need vision, plan on a custom `ApiClient`.
+Beyond that, loopctl's own provider clients currently drop image parts when building requests, and each converter notes "not supported in this path". The data model carries images end-to-end, but the built-in clients do not send them yet. If you need vision, plan on a custom `ApiClient`.
 
 ## Tool output content
 
@@ -144,7 +144,7 @@ Every type here serializes and deserializes with `serde` over JSON. Internally `
 { "role": "user", "parts": [ { "type": "text", "text": "hello" } ] }
 ```
 
-That is what makes "save the machine, resume later" possible. The conversation inside the brain is plain serializable data.
+That is what makes "save the machine, resume later" possible. The conversation inside the core is plain serializable data.
 
 ### The four wire shapes
 
@@ -164,9 +164,9 @@ Compare them against a saved session file when a provider complains about a payl
 
 One more default protects old data. `ToolResult.name` has a serde default of `""`, so conversations saved before the field existed still load. Do not rely on `name` being non-empty when you read foreign data.
 
-`ToolContent` is untagged. `Text` serializes as a plain JSON string, and `Multipart` serializes as an array of `{"type":"text"|"image", …}` objects. Neither gets a wrapper. An empty `parts` list is legal, and it means silence.
+`ToolContent` is untagged. `Text` serializes as a plain JSON string, and `Multipart` serializes as an array of `{"type":"text"|"image", …}` objects. Neither gets a wrapper. An empty `parts` list is legal, and it carries no content.
 
-Reader semantics carry one subtlety worth pinning. `text_content()` concatenates text parts with no separator, so consecutive text parts are one logical stream: `"a"` plus `"b"` gives `"ab"`.
+Reader semantics carry one subtlety. `text_content()` concatenates text parts with no separator, so consecutive text parts are one logical stream: `"a"` plus `"b"` gives `"ab"`.
 
 `Display` differs on purpose. It joins with newlines and renders non-text parts as brackets, so `[Tool: read_file with input: {…}]`, `[Tool Result: …]` and `[Image: image/png]` all appear in logs. Log output and `text_content()` of the same message can legitimately differ.
 
@@ -208,5 +208,5 @@ That is the entire model: five shapes (`Message`, `Role`, `MessagePart`, `ToolCo
 ## Related pages
 
 - [Tools](/core-data/tools/) covers where `ToolCall` requests come from and how results are produced.
-- [The big idea](/start-here/the-big-idea/) covers where these messages live: history versus pending.
+- [Engine architecture](/start-here/the-big-idea/) covers where these messages live: history versus pending.
 - [File reference: message.rs](/file-reference/message/)

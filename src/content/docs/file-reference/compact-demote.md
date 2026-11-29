@@ -16,7 +16,7 @@ This file decides where compaction's evicted messages go instead of the void. `C
 
 ## Behavior notes
 
-The handoff rides the compaction pass's cancel race, so a cancel during a hanging sink ends your run typed `Cancelled`, never wedged.
+The handoff rides the compaction pass's cancel race, so a cancel during a hanging sink ends your run typed `Cancelled`, never stuck.
 
 Your prune pass, see [context accounting](/engine/context-accounting/), hands its cleared tool outputs to the same sink under `CompactReason::Prune`.
 

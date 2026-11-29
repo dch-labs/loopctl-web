@@ -28,7 +28,7 @@ The default `message_template` is `"chore(agent): auto-commit"` and expands `{{t
 
 AutoCommit tracks `file_path` values from your listed tools and commits at run end. With several tracked tools, `{{tool}}` names the most recent, and unknown placeholders pass through verbatim.
 
-Default config plus a dirty tree plus no tracked tool call yields `Failed`, because it refuses to stage. That loud failure is deliberate.
+Default config plus a dirty tree plus no tracked tool call yields `Failed`, because it refuses to stage. That explicit failure is deliberate.
 
 Git runs in your process CWD, synchronously inside `on_run_end`, so a hung git delays run completion, bounded to 30s per call.
 

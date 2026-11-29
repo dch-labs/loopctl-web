@@ -19,13 +19,13 @@ signal.notified().await;          // async wait: completes when fired
 signal.reset();                   // re-arm for the next run (the engine does this for you)
 ```
 
-Inside, it wraps a tokio `CancellationToken`. That primitive is built for this job, and it avoids the classic race in a hand-rolled `AtomicBool` plus notification pair.
+Inside, it wraps a tokio `CancellationToken`. That primitive is built for this job, and it avoids the classic race in a custom `AtomicBool` plus notification pair.
 
 That race is a check-then-act race. A cancel arrives exactly between "I checked" and "I started waiting", and your waiter sleeps forever.
 
 The token is one-shot, so once it fires it stays fired. When you need a fresh start, `reset()` swaps in a new token rather than un-firing the old one.
 
-**The wiring you will actually write**, a Ctrl-C handler:
+**The wiring you will write**, a Ctrl-C handler:
 
 ```rust
 let cancel = agent.cancel_signal();
@@ -55,7 +55,7 @@ Your engine checks the signal at five granularities, so a cancel lands quickly n
 
 "Biased" means your cancel branch is polled **first**. So if the signal already fired, the work future is never even started, and cancellation always wins the race.
 
-## What a cancel actually does
+## What a cancel does
 
 ```mermaid
 flowchart TD
@@ -63,21 +63,21 @@ flowchart TD
     W --> SES["driver's error handling"]
     SES --> MC["because it is Cancelled:<br/>machine.cancel() — NOT machine.fail()"]
     MC --> NX["next next_step → Done(Cancelled)"]
-    NX --> FIN["finalize(Some(Cancelled)):<br/>scratchpad discarded,<br/>run recorded, on_run_end fires,<br/>signal re-armed"]
+    NX --> FIN["finalize(Some(Cancelled)):<br/>pending discarded,<br/>run recorded, on_run_end fires,<br/>signal re-armed"]
     FIN --> RET["run() returns Err(Cancelled)"]
 ```
 
 Three deliberate properties hold here.
 
-1. **Cancelled is not Failed.** Your brain routes it to `Terminal(Cancelled)`, not `Terminal(Failed)`. Your error handling can treat them differently, because a cancel is expected and a failure is not.
+1. **Cancelled is not Failed.** The core routes it to `Terminal(Cancelled)`, not `Terminal(Failed)`. Your error handling can treat them differently, because a cancel is expected and a failure is not.
 
-2. **Completed work is salvaged (0.4.0).** A cancelled run keeps its completed turns. The coherent prefix of your scratchpad glues into history, and only the in-flight exchange is dropped.
+2. **Completed work is salvaged (0.4.0).** A cancelled run keeps its completed turns. The coherent prefix of `pending` is committed into history, and only the in-flight exchange is dropped.
 
-   So a Ctrl-C three turns into a five-turn task still leaves you a usable conversation. Before 0.4.0 the whole scratchpad was wiped, which means an interrupt cost the run's entire conversation. Your audit trail (`session.runs`) still records the run, with `stop_reason: Cancelled`.
+   So a Ctrl-C three turns into a five-turn task still leaves you a usable conversation. Before 0.4.0 all of `pending` was wiped, which means an interrupt cost the run's entire conversation. Your audit trail (`session.runs`) still records the run, with `stop_reason: Cancelled`.
 
 3. **The signal re-arms after the run, not before.** That ordering carries a guarantee you would otherwise lose.
 
-Suppose you fire cancel while no run is active, then call `run()`. If `run()` cleared the signal at its top, the pending cancel would vanish. Your agent would then look permanently dead, or your cancel would be silently ignored.
+Suppose you fire cancel while no run is active, then call `run()`. If `run()` cleared the signal at its top, the pending cancel would vanish. Your agent would then appear permanently cancelled, or your cancel would be silently ignored.
 
 So `finalize()` re-arms after the run observes and reports the cancellation. One cancel always produces exactly one `Err(Cancelled)` for you, and the next run starts fresh.
 
@@ -91,7 +91,7 @@ The same applies to tools served over MCP. Your server adapter races each call a
 
 Compactors carry their own drop-safety contract. `ContextCompactor::compact` may be dropped mid-pass, and a cancelled pass leaves the last committed state.
 
-The demotion-sink handoff in a cancelled pass is raced too. So a cancel during a hanging sink ends your run typed `Cancelled`, never wedged.
+The demotion-sink handoff in a cancelled pass is raced too. So a cancel during a hanging sink ends your run typed `Cancelled`, never left blocked.
 
 ## Cancelling from inside a run
 
@@ -103,7 +103,7 @@ Tests pin the whole ladder: cancel during the model call, during a stream, durin
 
 ## Related pages
 
-- [Cooperative cancellation](/principles/cooperative-cancellation/): the pattern behind this design, and why a shared flag beats a kill switch.
+- [Cooperative cancellation](/principles/cooperative-cancellation/): the pattern behind this design, and why a shared flag is preferable to a kill switch.
 - [Termination](/engine/termination/): how Cancelled compares to the other endings.
 - [The driver loop](/engine/driver-loop/): the error path a cancel travels.
 - [File reference: cancel.rs](/file-reference/cancel/)

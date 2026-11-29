@@ -17,3 +17,7 @@ Request construction and the two turn paths.
 - Detection feeds only on terminal replies (no tool calls).
 
 Deep dive: [The LLM turn](../02-engine/03-llm-turn.md).
+
+## Changes in 0.7.0
+
+`map_handler_error` maps the handler's `RepetitionDetected` outcome to the typed `LoopError::RepetitionDetected`. `guard_completed_response` runs the same detector over a completed non-streaming reply before it is recorded, reading the managers' configuration.

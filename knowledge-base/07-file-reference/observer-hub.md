@@ -14,3 +14,7 @@ One `LoopObserver` feeding a broadcast stream: register the hub as an observer, 
 - The hub forwards the new 0.4.0 events too — `GateDecision`, `BudgetWarn`, `PreCompaction`, `CompactionFailed`, `AttemptReset` — each mapped to its kind in call order.
 
 Deep dive: [The event hub](../04-extensions/06-event-hub.md)
+
+## Changes in 0.7.0
+
+`RepetitionDetected` is forwarded since 0.7.0, carrying the stream repetition guard's verdict.

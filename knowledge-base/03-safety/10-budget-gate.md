@@ -54,3 +54,7 @@ The manifest's advisory `Budgets` stanza maps into `BudgetLimits` behind the `ma
 - [Permissions](08-permission.md) — the gate-decision records the hard refusal mints.
 - [The driver loop](../02-engine/02-driver-loop.md) — where the consult sits.
 - [File reference: budget.rs](../07-file-reference/budget.md)
+
+## Priced at the served model (0.7.0)
+
+Each usage report is priced at the model the request actually served since 0.7.0, a host `request_options.model` override included, and a response the [stream repetition guard](../01-core-data/09-repetition-guard.md) refuses is priced too. A tier the listing delisted, such as `mimo-v2.5-pro`, prices as unpriced, so an armed `cost_usd` line refuses the next request until a `prices.d/` override prices it.

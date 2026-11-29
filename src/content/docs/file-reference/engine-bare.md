@@ -2,7 +2,7 @@
 title: "src/engine/bare.rs"
 ---
 
-This file is the hands behind `BareLoop`. It holds the run loop, the three handlers, `finalize`, and the loop's own state.
+This file is the driver behind `BareLoop`. It holds the run loop, the three handlers, `finalize`, and the loop's own state.
 
 It runs to about 1,800 lines, and it has been a facade over its submodules since the big split.
 
@@ -24,7 +24,7 @@ The default profile wiring arrived in 0.4.0 as `wire_default_profile`, which eve
 
 A resumed machine past `Start` is left untouched, and `FrontierProfile` is your opt-out.
 
-The run-start gauntlet also arrived in 0.4.0. It resolves your window, probe over declaration, frozen for the run and cancel-raced, and it resets the overflow-salvage budget.
+The run-start checks also arrived in 0.4.0. It resolves your window, probe over declaration, frozen for the run and cancel-raced, and it resets the overflow-salvage budget.
 
 It also consults your budget gate and runs the prune pass at the pre-request site in `prune.rs`.
 
@@ -51,5 +51,9 @@ Watch the deferral dance. A turn whose fuller payload with transients crosses th
 `into_machine` and drop remove the managed session temp dir on a best-effort basis.
 
 The `Done` arm matches every outcome variant explicitly, so a future variant forces a compile error here rather than slipping through.
+
+`arm_first_turn` runs the fallback recovery check and the model-scoped estimate reset after the asynchronous turn preparation since 0.7.0. The opening figure is therefore computed under the model that will serve the turn.
+
+`truncation_salvage` reads the usage-anchored figure first since 0.7.0. A figure below both lines ends the run with `LengthCutNoOutput` and no compaction, while a report-less attempt keeps the compact-and-retry shape.
 
 For the deep dive, see [The driver loop](/engine/driver-loop/).

@@ -8,7 +8,7 @@ This file is the module root of the run-metrics surface, behind the `metrics` fe
 
 The module docs carry three runnable examples you can copy: assembling an `AgentMetrics` by hand, wiring a `MetricsLayer` over a `MetricsRegistry` store, and attaching a `MetricsObserver` to a loop.
 
-Re-exports: `MetricsLayer` and `MetricsObserver`, the registry catalog of `REGISTRY`, `all`, `lookup`, `validate`, `MetricDescriptor`, and `MetricKind`. You also get the session types, `AgentMetrics`, `LatencyHistogram`, `Percentile`, `TokenTotals`, and `ToolStats`, plus the store types, `MetricsRegistry` and `RegistrySnapshot` and friends.
+Re-exports: `MetricsLayer` and `MetricsObserver`, the registry catalog of `REGISTRY`, `all`, `lookup`, `validate`, `MetricDescriptor`, and `MetricKind`. You also get the session types, `AgentMetrics`, `LatencyHistogram`, `Percentile`, `TokenTotals`, and `ToolStats`, plus the store types, `MetricsRegistry` and `RegistrySnapshot` and related types.
 
 Two private helpers live here and set the tone. `lock` recovers a poisoned mutex for you. `wide_to_f64` converts `u64` to `f64` exactly below 2^53 and correctly rounded beyond, so ratios you build keep their magnitude past `u32::MAX`.
 

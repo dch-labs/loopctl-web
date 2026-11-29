@@ -8,7 +8,7 @@ A registry can hold fifty tools, but the request does not have to carry all of t
 
 A **tool selector** narrows what the model sees each turn. Every schema also spends window tokens on every request you send. Added in 0.4.1. Source: `src/tool/selector.rs`.
 
-Two surfaces come apart:
+Two surfaces diverge:
 
 | Surface | What it is | Who reads it |
 |---|---|---|
@@ -33,9 +33,9 @@ pub struct SelectionContext<'a> {
 }
 ```
 
-`name()` answers who selected, so the `loopctl.tools.selected` and `loopctl.tools.advertised_count` metrics carry a `selector` label the crate can fill honestly.
+`name()` answers who selected, so the `loopctl.tools.selected` and `loopctl.tools.advertised_count` metrics carry a `selector` label the crate can fill accurately.
 
-The four built-ins say `keyword`, `static`, `embedding`, and `rewriting`. Your own implementation keeps the default `custom`, so a dashboard never attributes your hand-rolled selection to one of the crate's strategies.
+The four built-ins say `keyword`, `static`, `embedding`, and `rewriting`. Your own implementation keeps the default `custom`, so a dashboard never attributes your own selection to one of the crate's strategies.
 
 An unconfigured loop reports `none`, which is a different fact from a selector that chose nothing. Added in 0.5.0, with a default, so every existing implementation you wrote compiles unchanged.
 
@@ -50,12 +50,12 @@ let agent = BareLoop::new_with_managers(client, registry, config, managers)
     .with_tool_selector(Arc::new(KeywordSelector::default()));
 ```
 
-The default is no selector. Every registered tool is advertised, byte-identical to a loop that has never heard of selection. `StaticSelector` exists when you want that behavior as an explicit knob.
+The default is no selector. Every registered tool is advertised, byte-identical to a loop without a selector installed. `StaticSelector` exists when you want that behavior as an explicit knob.
 
 Four rules apply to your implementation:
 
 - Return schemas that are members of the `all` slice you were handed. The engine advertises your selection verbatim, so a fabricated schema would advertise a tool the registry cannot dispatch.
-- An empty return advertises no tools at all, and the request omits the `tools` field. If you never want that outcome, own your fail-open policy.
+- An empty return advertises no tools at all, and the request omits the `tools` field. If you never want that outcome, handle fail-open explicitly in your selector.
 - Keep selection deterministic for a given context. The engine threads one selection into both the request and the estimate, so drifting output makes the estimate unexplainable.
 - `ToolConstraint::Strict` composes automatically. It constrains the model's calls to whatever is advertised this turn.
 
@@ -99,8 +99,8 @@ Install it with `with_async_tool_selector`. The engine takes a sync selector or 
 
 The contract shifts in two ways you must respect:
 
-- Determinism is relaxed. The value of an async selector is the judgment a call buys. The once-per-turn discipline keeps the estimate explainable instead.
-- Fail open is your job. When you hit an embed error, a rewrite timeout, or output naming no known tool, advertise the full surface. Keep the right to return an intentional empty selection, never emptiness from inability to rank. The engine advertises whatever you send back, silence included.
+- Determinism is relaxed. The value of an async selector is the judgment an extra call provides. The once-per-turn discipline keeps the estimate explainable instead.
+- Fail open is your job. When you hit an embed error, a rewrite timeout, or output naming no known tool, advertise the full surface. Keep the right to return an intentional empty selection, never emptiness from a ranking failure. The engine advertises whatever you send back, empty selections included.
 
 The engine races the selection against the cancel signal, so a cancelled run never waits on a slow selector.
 

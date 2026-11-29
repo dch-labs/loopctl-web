@@ -4,7 +4,7 @@ sidebar:
   order: 8
 ---
 
-Should this tool call be allowed to run? loopctl answers that with one small enum, `PermissionCheck`, consumed by `PermissionMiddleware`.
+The core permission question is whether a tool call should be allowed to run. loopctl answers it with one small enum, `PermissionCheck`, consumed by `PermissionMiddleware`.
 
 There is no built-in policy engine, deliberately. You write the policy as a function, and the framework gives you the decision vocabulary, the enforcement point, and the audit record that says why. Source: `src/tool/permission.rs`.
 
@@ -50,13 +50,13 @@ No resolver configured means denied. That is the safe default for a headless age
 | `DenyOnce` | Refusal with the standard text. |
 | `DenyWithFeedback` | Refusal carrying your user's words verbatim, in both the model-facing error and the gate record. |
 
-Blank feedback answers as a plain `DenyOnce`, so an empty reason box never renders a hollow denial. Both types are `#[non_exhaustive]`, so later variants ride without a break.
+Blank feedback answers as a plain `DenyOnce`, so an empty reason never changes the outcome. Both types are `#[non_exhaustive]`, so later variants ride without a break.
 
 Your boolean `AskResolverFn` keeps working unchanged, and it maps onto the same arm. Install both and the typed resolver answers.
 
 A cancel while the answer is pending aborts the wait and denies with "cancelled while awaiting approval", so an unresponsive resolver cannot hold a cancelled run open. If the cancel already fired when your answer lands, the cancel wins deterministically, and a cancelled run never executes the tool.
 
-### The one thing Modify does not do
+### The one operation Modify does not perform
 
 Gotcha: `Modify`'s replacement is not re-validated against the tool's schema. If your policy rewrites arguments, keep them valid yourself.
 
@@ -105,7 +105,7 @@ The record rides the dispatch result out to the engine, which emits it through t
 
 Exactly one record lands per gated dispatch. An ask that resolves emits the resolution rather than the step, and a dispatch no gate consulted emits none.
 
-Compositions stay honest. A memoize cache hit clears the gate, and stacked permission layers attach records through a precedence lattice: deny-family over `AllowModified` over pass-through. The record that decided the outcome is the one that survives.
+Compositions stay accurate. A memoize cache hit clears the gate, and stacked permission layers attach records through a precedence lattice: deny-family over `AllowModified` over pass-through. The record that decided the outcome is the one that survives.
 
 ### Evaluate without executing
 
@@ -144,7 +144,7 @@ let middleware = PermissionMiddleware::from_context().with_check(|ctx| {
 
 An `Ask` resolver is an async `AskResolverFn`, so a real integration can call a UI, a webhook, or an approval service. Dispatch waits while it resolves.
 
-Two things bound that wait. The timeout middleware bounds the whole call if it sits outside your permission layer, and since 0.3.2 the dispatch's cancel signal does too. A cancelled pipeline stops awaiting and denies with "cancelled while awaiting approval" instead of waiting out an unresponsive resolver.
+Two limits bound that wait. The timeout middleware bounds the whole call if it sits outside your permission layer, and since 0.3.2 the dispatch's cancel signal does too. A cancelled pipeline stops awaiting and denies with "cancelled while awaiting approval" instead of waiting out an unresponsive resolver.
 
 ## The knobs on tools themselves
 

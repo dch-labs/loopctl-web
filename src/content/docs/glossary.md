@@ -1,14 +1,14 @@
 ---
-title: "Glossary, every word decoded"
+title: "Glossary"
 ---
 
 This page decodes every abbreviation, jargon word, and loopctl-specific term used in this knowledge base.
 
 When a definition mentions another term in italics, you will find that one defined here too.
 
-Read an entry once, then go use the term in your own code. Each row names the thing, tells you what it does inside your run, and points deeper when the mechanism earns a page of its own.
+Read an entry once, then go use the term in your own code. Each row names the term, tells you what it does inside your run, and points deeper when the mechanism has a page of its own.
 
-Skip the words you already own. Expect the tables to repeat a term twice on purpose, once as a provider word and once as a loopctl word.
+Skip the terms you already know. Expect the tables to repeat a term twice on purpose, once as a provider word and once as a loopctl word.
 
 The same noun often behaves differently in those two places.
 
@@ -19,7 +19,7 @@ The same noun often behaves differently in those two places.
 |---|---|---|
 | **API** | Application Programming Interface | The network service you call to reach a model. Any program's defined interface counts too. |
 | **LLM** | Large Language Model | The AI model itself, whether GPT, Claude, Gemini, Llama, GLM, or Kimi. |
-| **IO** | Input/Output | Anything your program does to the outside world, such as network, disk, or processes. The engine's brain does none, and that is the sans-IO rule. |
+| **IO** | Input/Output | Anything your program does to the outside world, such as network, disk, or processes. The engine core does none, and that is the sans-IO rule. |
 | **SSE** | Server-Sent Events | A web standard where a server keeps a connection open and pushes text lines. Most providers stream your replies this way. |
 | **JSON** | JavaScript Object Notation | The text format for structured data, like `{"key": "value"}`. Your model's arguments and your tool results travel as JSON. |
 | **JSON Schema** | Not an abbreviation | A JSON document that describes the shape of other JSON, meaning which fields and what types. You write schemas so your model can learn a tool's arguments. |
@@ -39,7 +39,7 @@ The same noun often behaves differently in those two places.
 | **OTLP** | OpenTelemetry Line Protocol | The export protocol `loopctl-otel` ships your spans and metrics over, to a collector such as Jaeger, Tempo, or Honeycomb. |
 | **OTel GenAI** | Generative AI semantic conventions | The agreed attribute names, such as `gen_ai.request.model`, that the engine's span fields carry from emission. |
 
-## Agent words
+## Agent terms
 
 | Term | Meaning |
 |---|---|
@@ -60,20 +60,20 @@ The same noun often behaves differently in those two places.
 | **System prompt** | Standing instructions that frame every turn, such as "You are a...". |
 | **Fallback** | Automatically switching to a backup model when your primary keeps failing. |
 
-## loopctl architecture words
+## loopctl architecture terms
 
 | Term | Meaning |
 |---|---|
-| **Engine** | The loop implementation, which is the brain plus the hands. |
-| **Brain, or `LoopMachine`** | The pure state machine that decides each step. It does no IO and you can serialize it. |
-| **Driver, or `BareLoop`** | The IO-doing half that executes your brain's steps. |
-| **Sans-IO** | Literally "without input/output", and it is the design rule that keeps your brain pure data. |
-| **`MachineStep`** | Your brain's instruction, which is `CallLLM`, `CallTools`, `Compact`, or `Done`. |
-| **`MachineState`** | What your brain awaits: a model reply, tool results, compaction, or nothing at all in a terminal state. |
-| **`MachinePolicy`** | The settings you hand to the brain per step, such as max turns, window, and thresholds. |
-| **`history`** | The notebook. It holds messages of past successful runs, and it is durable across your runs. |
-| **`pending`** | The scratchpad. It holds your current run's messages, and since 0.4.0 the coherent prefix is salvaged on a cancel or failure, while only the overflow family discards it whole. |
-| **`finalize()`** | The single exit door every run passes through, where it commits or discards, records, notifies, and re-arms. |
+| **Engine** | The loop implementation, which is the core plus the driver. |
+| **Engine core, or `LoopMachine`** | The pure state machine that decides each step. It does no IO and you can serialize it. |
+| **Driver, or `BareLoop`** | The IO-doing half that executes the core's steps. |
+| **Sans-IO** | Short for "without input/output", and it is the design rule that keeps the core pure data. |
+| **`MachineStep`** | The core's instruction, which is `CallLLM`, `CallTools`, `Compact`, or `Done`. |
+| **`MachineState`** | What the core awaits: a model reply, tool results, compaction, or nothing at all in a terminal state. |
+| **`MachinePolicy`** | The settings the driver hands the core per step, such as max turns, window, and thresholds. |
+| **`history`** | Committed messages of past successful runs, durable across your runs. |
+| **`pending`** | The current run's messages, and since 0.4.0 the coherent prefix is salvaged on a cancel or failure, while only the overflow family discards it whole. |
+| **`finalize()`** | The single exit point every run passes through, where it commits or discards, records, notifies, and re-arms. |
 | **Soft error** | A failure reported inside your run as tool-result text, so your model sees it, adapts, and the run continues. |
 | **Hard error** | A failure that ends your run as a `LoopError`. |
 | **Circuit breaker** | A switch that stops calling something that keeps failing, and probes it occasionally to see whether it recovered. |
@@ -94,12 +94,12 @@ The same noun often behaves differently in those two places.
 | **`ContextManager`** | The owner of your compactor and sizing policy, meaning window, threshold, target, and token counter. |
 | **Token counter** | The estimator that turns your messages into approximate token counts. |
 | **Cancellation signal** | The shared flag that stops your run cooperatively at the next checkpoint. |
-| **Cancel re-arm** | Re-setting that signal after a run, so one cancel does not kill your agent forever. |
+| **Cancel re-arm** | Re-setting that signal after a run, so one cancel does not stop your agent permanently. |
 | **Steering** | The shared handle that lets you push guidance into a running loop, drained at the next turn boundary into committed history (0.4.1). Boundary, not interruption. |
 | **Steering leftovers** | Guidance the run never reached: sealed by the next run and never delivered, collectable via `take_leftovers()`. |
 | **Audit trail** | `session.runs`, the append-only record of every run and turn, which compaction never touches. |
 | **History rewind** | Cutting committed history back to an observed length, snapping to a turn boundary, the host-side seam for replacing a prompt that already ran (`rewind_to` / `rewind_history_to`, 0.4.1). |
-| **Trajectory record** | A whole-run snapshot captured by the built-in `TrajectoryObserver`, covering per-turn queries and responses, tool calls, durations, tokens, and the outcome. Note that `MemoryCategory::Trajectory` is a different thing, since it is a memory entry about one tool call. |
+| **Trajectory record** | A whole-run snapshot captured by the built-in `TrajectoryObserver`, covering per-turn queries and responses, tool calls, durations, tokens, and the outcome. `MemoryCategory::Trajectory` is a different record, since it is a memory entry about one tool call. |
 | **Memory extraction** | Mining reusable lessons, such as strategies, error recoveries, and wasted calls, out of your recorded runs and storing them as memories, so your agent learns from experience. |
 | **Consolidation** | A curation pass over your memory store that decays stale relevance, merges near-duplicates, and prunes what is neither fresh nor useful. |
 | **Half-life decay** | Exponential forgetting, where relevance halves for each half-life of unaccessed age, which defaults to 14 days, weighted by category, so facts fade slower than working memory. |
@@ -109,28 +109,28 @@ The same noun often behaves differently in those two places.
 | **Provider-derived memory** | A memory authored by the LLM extraction pass, tagged `provider-derived` and excluded from injection by default, because it is untrusted model output rather than verified fact. |
 | **File-backed store** | `FileMemoryStore`, which persists your memory as one JSON line per entry so it survives process restarts. It is single-process and sits behind the `file_memory` feature. |
 | **loopctl-sqlite** | The companion crate that gives you the same memory contract over a WAL-mode SQLite database, which buys multi-process durability and durable access stamps. |
-| **Loop detection** | Noticing that the same tool operation, meaning name, argument, and result, keeps repeating on you. |
+| **Loop detection** | Noticing that the same tool operation, meaning name, argument, and result, keeps repeating. |
 | **Convergence detection** | Noticing that your model's final answers are becoming near-identical. |
 | **Shield** | A risk scorer that can block dangerous tool input before it runs. |
 | **Overhead tokens** | The reserved cost of your system prompt and tool schemas in context estimates. |
 | **No-progress guard** | The rule that ends a run when compaction shaves nothing, instead of looping forever. |
 | **Emergency line** | The always-on compaction trigger at 95% of your window. |
-| **Preresolved result** | An answer your brain fills in itself, such as "tool not available", without dispatching. |
+| **Preresolved result** | An answer the core fills in itself, such as "tool not available", without dispatching. |
 | **Attempt reset** | The stream handler's signal that everything buffered from the failed attempt is void. |
-| **Think tool** | A built-in no-side-effect scratchpad, `ThinkTool`, that your model reasons into before acting, and whose description teaches the procedure of restating the goal, weighing options, checking, and deciding. |
-| **Prompted structured output** | Getting structured JSON from providers without native support, where the schema rides in your system prompt and a lenient scanner plus one corrective retry fish the answer out. |
+| **Think tool** | A built-in side-effect-free planning tool, `ThinkTool`, that your model reasons into before acting, and whose description teaches the procedure of restating the goal, weighing options, checking, and deciding. |
+| **Prompted structured output** | Getting structured JSON from providers without native support, where the schema rides in your system prompt and a lenient scanner plus one corrective retry recover the answer. |
 | **Ratio token counter** | The `RatioTokenCounter` preset, which estimates tokens from a per-provider chars-per-token ratio plus per-message overhead, and it is the calibrated alternative to the default heuristic. |
 | **Embedding** | Text as a vector of numbers, positioned so similar meanings sit close together, which is the basis of semantic retrieval. |
-| **Vector index** | A nearest-neighbour store over your embeddings: you add vectors and get the top-k closest back, as in `VectorIndex`. |
-| **Window probe** | The run-start question of how big your model's context really is. It is answered from llama.cpp `/props` or Ollama `/api/show` when the server discloses it, and the disclosure outranks your declared `context_window`. |
-| **Calibration ratio** | The rolling correction in basis points between estimated and provider-reported input tokens, and that figure keeps your estimates honest on backends that report usage. |
+| **Vector index** | A nearest-neighbor store over your embeddings: you add vectors and get the top-k closest back, as in `VectorIndex`. |
+| **Window probe** | The run-start question of how big your model's context is. It is answered from llama.cpp `/props` or Ollama `/api/show` when the server discloses it, and the disclosure outranks your declared `context_window`. |
+| **Calibration ratio** | The rolling correction in basis points between estimated and provider-reported input tokens, and that figure keeps your estimates accurate on backends that report usage. |
 | **Context figure** | The engine's current context-size number, either anchored on a real reported `input_tokens` plus an estimated tail, or a pure estimate. `RunEndContext.context_figure` tells you which one drove your last trigger. |
 | **Prune** | The no-LLM reclamation pass, where old tool results beyond a protected tail are replaced by a `[cleared: prior tool output]` marker and the originals are handed to the demotion sink, so you free context without a summarizer call. |
-| **Overflow salvage** | Surviving a "prompt too long" rejection, where the failed turn gets one compact-and-retry against a target strictly under the refused payload instead of your run dying. |
+| **Overflow salvage** | Surviving a "prompt too long" rejection, where the failed turn gets one compact-and-retry against a target strictly under the refused payload instead of your run failing. |
 | **Length-cut salvage** | The mirror of overflow salvage for the truncation the provider never reports: a completion ending at `max_tokens` with no text and no tool calls compacts and retries once (0.5.0). |
-| **Manual compaction** | The host seam `BareLoop::compact_manual()`, which runs the engine's own compaction ceremony on demand for a `/compact` command or a headless schedule (0.5.0). |
+| **Manual compaction** | The host seam `BareLoop::compact_manual()`, which runs the engine's own compaction sequence on demand for a `/compact` command or a headless schedule (0.5.0). |
 | **Span tree** | The `agent.run`/`agent.turn`/`agent.tool` DEBUG spans a run emits, so one run renders as a trace (0.5.0). |
-| **Signal event** | One of the seven named DEBUG events, such as `loopctl.compaction` or `loopctl.salvage`, where the engine narrates a decision with a fixed field set (0.5.0). |
+| **Signal event** | One of the seven named DEBUG events, such as `loopctl.compaction` or `loopctl.salvage`, where the engine records a decision with a fixed field set (0.5.0). |
 | **Metric registry** | The 65-row catalog of every metric name, kind, and closed label set under the `metrics` feature, with a build gate keeping catalog and emitters together (0.5.0). |
 | **Shape drift** | The counted mismatch when a metric event carries a name or labels its declared row does not, so a dashboard and the crate cannot silently disagree (0.5.0). |
 | **Demotion sink** | Where your compaction's evicted messages go instead of the void, typically a memory store, so evicted content stays recallable by your model. |
@@ -138,9 +138,9 @@ The same noun often behaves differently in those two places.
 | **Rolling compactor** | A compactor that re-processes only the messages since the last pass, so compaction becomes a maintenance cadence rather than one big rewrite. |
 | **QA summarizer** | The three-step LLM compactor that summarizes the about-to-drop slice, questions what is missing, and answers from the transcript before it is discarded. |
 | **Structured summarizer** | The LLM compactor that emits sectioned summaries for facts, decisions, pending work, and questions, with contractually stable headings. |
-| **Fallback compactor chain** | The never-fail compaction chain, which runs quality-descending stages of QA, then structured, then truncate, and whose terminal `TruncatingCompactor` cannot fail, so the chain never fails to compact. |
+| **Fallback compactor chain** | The non-failing compaction chain, which runs quality-descending stages of QA, then structured, then truncate, and whose terminal `TruncatingCompactor` cannot fail, so the chain never fails to compact. |
 | **Terminal capture** | The chain's guarantee-floor wrapper, where the last-resort truncate always preserves at least `terminal_min_recent` recent messages. |
-| **Landing target** | The post-compaction size a pass must actually reach, which defaults to 15% of your trigger threshold rather than the old 70%-of-threshold share. |
+| **Landing target** | The post-compaction size a pass must reach, which defaults to 15% of your trigger threshold rather than the old 70%-of-threshold share. |
 | **Gate decision** | One permission decision as serializable data: tool, args digest, verdict, rule id and source, reason, and timestamp. You get one record per gated dispatch, and you can join them by `call_id`. |
 | **Args digest** | A 16-hex fingerprint of a tool call's arguments over canonical key-sorted JSON, which identifies the call without storing its content. |
 | **Ask channel** | The external-approver mechanism, where a hook's `ask` parks your run at the pre-execution boundary and an async answer, a timeout, or a cancel resumes it. |
@@ -157,8 +157,11 @@ The same noun often behaves differently in those two places.
 | **SearchSource** | The search seam, which is a `ContentSource` that can also walk entries, sniff binaries, and bound reads, so one trait serves your `Glob`, `Grep`, `CodeSearch`, and `Tree`. |
 | **MCP sync** | `McpToolProvider::sync_into`, which re-lists a server and mirrors the diff into a live registry: added register, dropped remove, identical survivors untouched, changed survivors refreshed in place (0.4.1). |
 | **Structured content** | The MCP `structuredContent` lane: a server's JSON payload validated against its declared `outputSchema` on the client side, emitted for `DisplayHint::Json` results on the server side (0.4.1). |
+| **Stream repetition guard** | The armed-by-default detector that aborts a model call whose output repeats one byte window verbatim or runs away on one character, reporting the period and the repeat count (0.7.0). |
+| **Runaway line** | `SINGLE_CHAR_RUNAWAY_BYTES`, the 4 KiB a trailing run of one character must reach before the guard reports it, counted in whole copies of the character. |
+| **Length-cut refusal** | `LoopError::LengthCutNoOutput`, the ending a length-cut salvage takes when the anchored context figure shows the conversation had room, so no compaction runs (0.7.0). |
 
-## Design and pattern words
+## Design and pattern terms
 
 These terms come from the [Principles](/principles/sans-io/) pages, which cover the patterns and small algorithms the crate is built from.
 
@@ -170,12 +173,12 @@ These terms come from the [Principles](/principles/sans-io/) pages, which cover 
 | **Pure, or pure core** | Something that depends on nothing outside its inputs and changes nothing outside its outputs, so you get the same answer every time. |
 | **Deterministic** | Same inputs always produce the same behavior, with no randomness, clock, or network in the deciding path. |
 | **Pure core and imperative shell** | The general sans-IO shape, where decisions live in pure data and all the doing lives in a shell around it. |
-| **Tokenization** | Splitting text into the fixed-vocabulary chunks a model actually reads, which is why 4 characters approximate 1 token and why exact counts are model-specific. |
-| **Heuristic** | A cheap rule of thumb that is wrong sometimes on purpose, in a known direction, as when your token estimator errs high. |
+| **Tokenization** | Splitting text into the fixed-vocabulary chunks a model reads, which is why 4 characters approximate 1 token and why exact counts are model-specific. |
+| **Heuristic** | A simple approximation that is wrong sometimes on purpose, in a known direction, as when your token estimator errs high. |
 | **Fingerprint, or hash** | A small number that summarizes a larger value, so equal values give equal fingerprints and you can compare fingerprints instead of whole outputs. |
-| **Sliding window** | Keeping only the last N things, which is a queue that drops the oldest, so only the recent past counts. |
+| **Sliding window** | Keeping only the last N entries, which is a queue that drops the oldest, so only the recent past counts. |
 | **Jaccard similarity** | The size of two word-sets' overlap divided by their union, so it tells you what fraction of the words are shared, from 0.0 to 1.0. |
-| **Thundering herd** | Many clients reacting to the same failure in lockstep, such as retrying simultaneously, re-creating the overload, and jitter and probes cure it. |
+| **Thundering herd** | Many clients reacting to the same failure in lockstep, such as retrying simultaneously, re-creating the overload, and jitter and probes mitigate it. |
 | **Idempotent** | Doing it twice has the same effect as once, and that is the property that makes an operation safe for you to retry. |
 | **Half-open, or probe** | A circuit breaker's experiment state, where exactly one call is let through to test whether the target recovered. |
 | **One-shot signal** | A signal that stays fired once it fires, so "reset" means swapping in a fresh one, never un-firing the old one. |
@@ -185,9 +188,10 @@ These terms come from the [Principles](/principles/sans-io/) pages, which cover 
 | **Lane, in a stream** | One interleaved content channel inside a single streamed reply, whether text, thinking, or one tool call, identified by its index, so fragments route to slots by kind and index. |
 | **Determinism seam** | The general shape behind `Clock`, `IdGen`, and `Rng`, where every nondeterministic input enters through a trait you can replace, so "same run, same bytes" becomes testable. |
 | **Park and resume** | Suspending a run at a safe boundary with nothing in flight and state coherent, then continuing it later from an external answer, which is the ask channel's lifecycle. |
+| **Progressive rate-limit backoff** | The hintless rate-limit wait that doubles from `default_delay` on each consecutive hit up to `max_delay`, while a present `Retry-After` is honoured exactly (0.7.0). |
 | **Landing verification** | Checking the result of an operation against the target it promised, such as post-compaction size against your landing target, rather than trusting the operator's self-report. |
 
-## Provider words
+## Provider terms
 
 | Term | Meaning |
 |---|---|
@@ -202,14 +206,14 @@ These terms come from the [Principles](/principles/sans-io/) pages, which cover 
 | **Backoff** | Waiting longer between each retry, which is exponential by default. |
 | **Jitter** | Random variation you add to backoff so many clients do not retry in lockstep. |
 | **Token bucket** | A rate-limiting container where requests take tokens and tokens refill at a set rate. |
-| **Truncation, in a stream** | A stream that died before its terminal event, which is reported honestly and retried. |
+| **Truncation, in a stream** | A stream that ended before its terminal event, which is reported explicitly and retried. |
 | **Thinking, or reasoning** | Your model's private scratch reasoning, which is streamed separately and never lands in the final message. |
 | **SigV4** | AWS's request-signing scheme, which Bedrock uses. |
 | **Event-stream, in AWS** | Bedrock's binary framing for streamed replies, which is not SSE. |
 | **Converse API** | Bedrock's cross-model request shape, which is the non-Anthropic path. |
 | **Guided JSON** | vLLM's field for grammar-constrained output. |
 | **Prompt-cache breakpoint** | A `cache_control` marker on the Anthropic wire asking the provider to cache your request prefix, and loopctl marks the last tool definition, the system prompt, and the tail blocks. |
-| **Cached input tokens** | The share of your input count the provider served from its prompt cache, reported as `Usage::cached_input_tokens`, and it is the hit-rate number your cache actually pays for. |
+| **Cached input tokens** | The share of your input count the provider served from its prompt cache, reported as `Usage::cached_input_tokens`, and it is the hit-rate number your cache pays for. |
 | **Thinking effort** | The none, minimal, low, medium, high, xhigh, or max knob at `RequestOptions::effort` that tells a reasoning model how much thinking to spend, with `None` the explicit off (seven rungs since 0.5.0). |
 | **Session-scoped reasoning retention** | Prior turns' thinking blocks ride the conversation verbatim until compaction ages them out, so your request prefix stays byte-stable and provider prompt caches keep hitting. |
 | **Thought signature** | The opaque token a provider attaches to a reasoning block or a tool call, which its API demands back unchanged to continue the reasoning thread. Capture and replay depend on whether the dialect's wire carries signatures; the OpenAI dialect carries text only and neither captures nor replays one. |
@@ -224,9 +228,10 @@ These terms come from the [Principles](/principles/sans-io/) pages, which cover 
 | **Capability probe** | The Anthropic client's per-model read of `GET /v1/models/{model}`, which decides the thinking control spelling the model accepts (0.5.0). |
 | **Conformance suite** | The one behavioral contract, five families, that every provider client runs over its recorded cassettes, where the fixture is the oracle (0.5.0). |
 | **Price table** | The vendored, dated set of per-family rates in `curated_prices.json`, the one source every cost estimate and USD budget line reads (0.5.0). |
+| **Delisted tier** | A model tier the price listing dropped, such as `mimo-v2.5-pro`, which prices as unpriced rather than inheriting its base family's rate (0.7.0). |
 | **Micro-dollar** | The millionth-of-a-dollar integer unit all cost math runs in, so a total never floats. |
 
-## Rust words used here
+## Rust terms used here
 
 | Term | Meaning |
 |---|---|

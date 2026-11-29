@@ -18,3 +18,7 @@ The neutral event vocabulary every provider speaks, and the folding machine that
 - Empty tool input becomes `{}`; still-open lanes at `build()` are dropped; thinking flushes nothing.
 
 Deep dive: [Stream events](../01-core-data/04-stream-events.md).
+
+## Changes in 0.7.0
+
+`pub mod repetition` exposes the stream repetition guard. See [stream repetition guard](stream-repetition.md).

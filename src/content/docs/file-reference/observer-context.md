@@ -14,6 +14,8 @@ In that last struct, `history` is the machine's conversation at the boundary and
 
 For model events you get `StreamContext { turn, model, usage }`, `StreamFailureContext { turn, model, error }`, `ResponseContext { turn, text, usage }`, and `FallbackContext { from, to }`.
 
+`RepetitionDetectedContext { turn, period_bytes, repeats, partial_text_bytes }` arrived in 0.7.0 and pairs with the guard's typed error.
+
 There is also `ModelSwitchedContext { from, to }`, plus `TransportFallbackContext` and `BudgetWarnContext`, both new in 0.4.0.
 
 For streaming you get `TextDeltaContext { turn, delta }` and `ThinkingDeltaContext { turn, delta }`, where an empty delta means redacted reasoning. `AttemptResetContext` arrived in 0.4.0 and fires once per retried attempt.

@@ -22,7 +22,7 @@ Your threshold comparison in the machine is strict, using `>`, while the emergen
 
 Set `compact_threshold: 0` to disable the threshold trigger, and `context_window: 0` to disable all window policy.
 
-Serde deserialization clamps out-of-range thresholds to 100, so it won't round-trip the original number, while direct struct construction bypasses clamping entirely. Prefer builders.
+Serde deserialization clamps out-of-range thresholds to 100, so it will not round-trip the original number, while direct struct construction bypasses clamping entirely. Prefer builders.
 
 `max_turns` is not here. It is per-run, on `RunConfig`.
 

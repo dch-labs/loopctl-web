@@ -12,11 +12,13 @@ This file is the cost plane's source of truth: a vendored, dated price table and
 
 `cost(model, usage)` prices one usage report you hand it into a `CostBreakdown` with per-class fields and a saturating `total_usd_micro`, or returns `None` for an unpriced model.
 
+`DELISTED_TIERS` names four `mimo-v2.5-pro` spellings that never inherit a shorter family's row since 0.7.0. A lookup that falls through one answers `None`.
+
 `days_stale` and `is_stale` compare the table's `pricing_updated` date against `STALE_AFTER_DAYS = 90`, so you can gate on freshness.
 
 ## Behavior notes
 
-Lookup is prefix-based and case-insensitive, so a dated snapshot id you send inherits its family's row.
+Lookup is prefix-based and case-insensitive, so a dated snapshot id you send inherits its family's row. A delisted tier is the exception, since 0.7.0. It prices as unpriced rather than inheriting its base family's rate, while a `prices.d/` override row keyed at the tier still prices.
 
 A family with no cache column prices cached traffic at the base input rate, never a zero.
 

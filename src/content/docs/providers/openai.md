@@ -25,6 +25,24 @@ When you set `stream_usage(true)`, your requests add `stream_options` with `incl
 
 Those counts arrive as a final usage chunk after the stop reason, and the client handles the ordering for you.
 
+### Completion and sampling knobs
+
+Three builder knobs ride every request once you set them. Added in 0.7.0.
+
+```rust
+let client = OpenAiClient::builder()
+    .with_api_key(key)
+    .with_max_tokens(4096)          // bounds worst-case output
+    .with_frequency_penalty(0.5)    // softens repetition attractors
+    .build()?;
+```
+
+Unset, each field stays off the wire and the provider's default governs, so a client built without the knobs serializes exactly as before.
+
+The penalty range is provider-defined, and OpenAI documents -2.0 to 2.0. loopctl does not clamp it, so an out-of-range value surfaces the provider's own rejection.
+
+A NaN or infinite penalty fails `build()`, because it would serialize as null and drop the knob. A later call wins over an earlier one.
+
 ## The compatible profiles
 
 Each profile is one call:
@@ -56,6 +74,10 @@ The lane bookkeeping is what keeps that safe. Text and tool lanes can interleave
 
 Thinking routes to a separate lane too. Models that emit `reasoning_content`, such as DeepSeek-R1 and the o-series style models, produce `on_thinking_delta` fragments (0.4.0).
 
+Since 0.7.0 the first `</think>` in `reasoning_content` is the lane boundary. Everything before it is reasoning and everything after it is content, malformed tool-call stanzas included. The tag itself is never stored.
+
+A generation with no close tag stays all thinking, and a second close tag is inert text. The non-streaming reader splits the same way.
+
 This dialect's fidelity is text-only, stated and pinned in 0.6.0. Signature and redacted payloads never ride the wire, replay carries text through `reasoning_content` alone, and o-series models surface reasoning as usage token counts with no content at all. See [reasoning fidelity](/core-data/reasoning-fidelity/).
 
 The assembled `MessagePart::Thinking` also rides the conversation for continuation replay when you leave `replay_reasoning(true)` on the builder, which is the default.
@@ -83,7 +105,7 @@ Failures are fail-soft. A timeout, an HTTP error, or garbage yields `None`, so y
 
 ### The model listing (0.5.0)
 
-`list_models()` tries `GET {base}/models` first. A genuine 404, meaning no OpenAI-style route, falls back to Ollama's `GET /api/tags`, which answers names, modification stamps, and weight sizes. When the fallback fails too, the original refusal surfaces, so you see the first honest answer rather than the second.
+`list_models()` tries `GET {base}/models` first. A genuine 404, meaning no OpenAI-style route, falls back to Ollama's `GET /api/tags`, which answers names, modification stamps, and weight sizes. When the fallback fails too, the original refusal surfaces, so you see the first answer rather than the second.
 
 `ping()` shares the route set, so a tags-only server pings as live rather than reading as a wrong URL. Both verbs ride the shared checked-transport helper with a 5 second total deadline and the same failure forensics a completion carries.
 

@@ -120,3 +120,7 @@ Each chain entry is `{ name, available, attempt_count, max_fail_count }` with `f
 ## The clock seam (0.6.0)
 
 `FallbackManager::with_clock` / `set_clock` / `clock()` install an `Arc<dyn Clock>`, the same seam the engine exposes. A frozen clock holds the dead window forever and a stepped clock crosses it exactly when the test moves it, so cooldown tests need no wall-clock sleeps. An unpinned manager keeps live time and behaves as before; the public `fallback_switched_at` type is unchanged.
+
+## Recovery check timing, and the guard's abort (0.7.0)
+
+Since 0.7.0 the recovery check runs after each turn's asynchronous preparation as well as before the request. A cooldown that lapses while preparation awaits still opens the turn on the primary, and the opening estimate is computed under the model that serves it. The same release books a [stream repetition guard](../01-core-data/09-repetition-guard.md) abort as a model failure, so a looping model trips the breaker like a failing one.

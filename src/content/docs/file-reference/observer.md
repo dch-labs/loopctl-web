@@ -6,11 +6,11 @@ This file gives you read-only spectators of engine events: one required method, 
 
 ## Key items
 
-Your `LoopObserver` carries 24 callbacks, all defaulting to no-op. They cover run start and end, turn start and end, response, text and thinking deltas, and attempt reset.
+Your `LoopObserver` carries 25 callbacks, all defaulting to no-op. They cover run start and end, turn start and end, response, text, and thinking deltas, and attempt reset.
 
 They also cover tool call received, pre and post, gate decision, stream success and failure, transport fallback, and the compaction family.
 
-Your last group covers fallback, model switched, budget warn, loop detected, convergence detected, and `reset`.
+Your last group covers fallback, model switched, budget warn, loop detected, convergence detected, and `reset`. `on_repetition_detected` joined in 0.7.0 with the stream repetition guard's verdict.
 
 The additions since 0.3.2 are attempt reset, gate decision, transport fallback, pre-compaction, compaction failed, and budget warn.
 

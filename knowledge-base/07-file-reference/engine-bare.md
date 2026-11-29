@@ -21,3 +21,7 @@ The hands: the run loop, the three handlers, `finalize`, and the loop's own stat
 - The `Done` arm matches every outcome variant explicitly — future variants force a compile error here.
 
 Deep dive: [The driver loop](../02-engine/02-driver-loop.md).
+
+## Changes in 0.7.0
+
+`arm_first_turn` runs the fallback recovery check and the model-scoped estimate reset after the asynchronous turn preparation, so the opening figure is computed under the model that will serve the turn. `truncation_salvage` reads the usage-anchored figure first: a figure below both lines ends the run with `LengthCutNoOutput` and no compaction, while a report-less attempt keeps the compact-and-retry shape.

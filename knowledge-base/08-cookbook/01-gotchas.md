@@ -163,3 +163,19 @@ Thought summaries that earlier versions dropped now arrive as `MessagePart::Thin
 The minimum supported Rust version rose from 1.98, and older toolchains stop compiling the crate. Pin your project with `rustup override set 1.100.0`. Companion crates moved together, so one pin covers the family.
 
 Cross-referenced deep dives: [engine](../02-engine/02-driver-loop.md) · [compaction](../02-engine/06-compaction.md) · [middleware](../03-safety/01-middleware.md) · [detection](../03-safety/02-loop-detection.md) · [streaming](../01-core-data/04-stream-events.md).
+
+### 48. The repetition guard is armed by default (0.7.0)
+
+A model that repeats a 48-byte window four times, or one character for 4 KiB, fails the turn with `LoopError::RepetitionDetected`. Raise `min_repeats` or `min_period_bytes` on `RepetitionGuardConfig`, or set `enabled` to `false`. The guard never retries and never falls back unstreamed.
+
+### 49. A length cut with room now ends the run (0.7.0)
+
+A completion that stops at `max_tokens` with no visible text no longer forces an emergency compaction when the attempt's usage report shows room. The run ends with `LoopError::LengthCutNoOutput`. Raise the client's `max_tokens` or retry the turn.
+
+### 50. A hintless rate limit now doubles its wait (0.7.0)
+
+A 429 with no parseable `Retry-After` now sleeps 5, 10, 20 s on consecutive hits under the defaults, up to `max_delay`. A present hint is still honoured exactly.
+
+### 51. A delisted model tier prices as unpriced (0.7.0)
+
+`mimo-v2.5-pro` answers `None` from the price table, so an armed `cost_usd` line refuses the next request. Add a `prices.d/` override row for a model you still serve.

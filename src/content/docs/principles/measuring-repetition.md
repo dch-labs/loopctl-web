@@ -4,11 +4,11 @@ sidebar:
   order: 7
 ---
 
-Your agent's safety systems make judgments that sound fancy: "this tool is getting unreliable," "the model is repeating itself," "these answers are converging."
+Your agent's safety systems make judgments that may sound sophisticated: "this tool is getting unreliable," "the model is repeating itself," "these answers are converging."
 
 None of them use anything heavier than three textbook techniques: a **sliding window**, an **exponential average**, and **set similarity**.
 
-This page explains each one, with the actual formulas and worked numbers, so "EWMA of success" stops being a magic phrase for you.
+This page explains each one, with the actual formulas and worked numbers, so "EWMA of success" stops being opaque.
 
 The common philosophy first: these statistics were chosen because they are cheap, local, and understandable. They run on every call of yours, hold a bounded amount of memory, and you can recompute them by hand.
 
@@ -18,7 +18,7 @@ For your question, whether a behavior is repeating, the cheap tools are the righ
 
 ## 1. The sliding window
 
-**Idea:** you keep the last N things and forget everything older. A loop of tool calls or answers only matters if it is happening now.
+**Idea:** you keep the last N entries and forget everything older. A loop of tool calls or answers only matters if it is happening now.
 
 A repeated call from an hour ago is history, not a loop. Mechanically it is a queue with a size limit, and each new operation is pushed onto the end.
 
@@ -34,7 +34,7 @@ This is your loop detector's memory ([loop detection](/safety/loop-detection/)):
 
 Repetition is counted within the window, so a pattern must be both repeated and recent to trigger you.
 
-Your window stores fingerprints, not raw results, which is its own little idea:
+Your window stores fingerprints, not raw results, which is a separate idea:
 
 **Fingerprinting by hash.** Each operation your detector records is the triple of tool name, primary argument, and hash of the result.
 
@@ -112,9 +112,9 @@ call fails      score = 0.7×0.700 + 0.3×0 = 0.490
 call succeeds   score = 0.7×0.490 + 0.3×1 = 0.643
 ```
 
-Notice the asymmetry that makes this the right shape for your reliability scoring: **failures bite immediately at 30% of the whole range, recoveries heal slowly at 0.3 per clean call**.
+Notice the asymmetry that makes this the right shape for your reliability scoring: **failures register immediately at 30% of the whole range, recoveries rebuild slowly at 0.3 per clean call**.
 
-A tool must earn its way back with you. Three straight failures cost 0.51 of score, and it takes many successes to climb.
+A tool must earn its way back. Three straight failures cost 0.51 of score, and it takes many successes to climb.
 
 The "exponential" in the name, made concrete: after k newer samples, an old observation of yours still carries weight 0.7ᵏ. After 10 calls that is 0.7¹⁰, roughly 3%.
 
@@ -122,13 +122,13 @@ So your score reflects roughly the last handful of calls. The window is soft and
 
 **Why not the plain average?** The all-time success rate has the opposite failure mode. A tool that broke yesterday is 50% successful forever after, no matter how many thousand clean calls follow.
 
-Ancient history vetoes the present. The EWMA forgets, which is what you want.
+Old results override the present. The EWMA forgets, which is what you want.
 
 Your final `health_score` blends both, `0.3 × all-time rate + 0.7 × EWMA`, so a tool's long record still matters but its recent behavior matters more. One number, two time horizons.
 
 One implementation detail is worth knowing. There is no atomic float type in Rust's standard library, and health updates of yours must be lock-free.
 
-So the score is stored as an integer scaled by 1,000,000. "0.7" is literally stored as `700_000`, and the formula above runs in integer arithmetic inside an `AtomicU64`.
+So the score is stored as an integer scaled by 1,000,000. `0.7` is stored as `700_000`, and the formula above runs in integer arithmetic inside an `AtomicU64`.
 
 Same math, no locks, no floats.
 
@@ -190,18 +190,18 @@ That is not convergence but oscillation. Only consecutive near-identity counts.
 
 The empty-text reset in step 2 keeps an acting turn, which often ends with brief text, from stitching two of your streaks together.
 
-**The honesty clause.** Word-set similarity cannot see meaning. A paraphrase with fresh vocabulary scores low, which is a miss, and shared boilerplate scores high, which is a false alarm.
+**Known blind spots.** Word-set similarity cannot see meaning. A paraphrase with fresh vocabulary scores low, which is a miss, and shared boilerplate scores high, which is a false alarm.
 
 That is precisely why your default action on convergence is `Warn`: log it, surface it, keep going. The drastic actions, `Stop` and `AskUser`, are strictly opt-in for you.
 
-A heuristic with known blind spots is safe exactly when you choose its blast radius to match.
+A heuristic with known blind spots is safe exactly when you choose its scope of action to match.
 
 ## The three, side by side
 
 | Technique | Question it answers | Used by | Memory cost |
 |---|---|---|---|
-| Sliding window + hashes | "has this *exact thing* repeated recently?" | loop detector | fixed (50–100 entries) |
-| EWMA | "has this thing's *behavior* been drifting bad?" | tool health scores | one number per tool |
+| Sliding window + hashes | "has this *exact result* repeated recently?" | loop detector | fixed (50–100 entries) |
+| EWMA | "has this tool's *behavior* been getting worse?" | tool health scores | one number per tool |
 | Jaccard on word sets | "are these two *texts* near-identical?" | convergence detection | last few answers |
 
 One shape underlies all three: a small, bounded memory of the recent past, summarized into a number that crosses a line.

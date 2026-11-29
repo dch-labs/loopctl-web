@@ -16,10 +16,12 @@ That gives you many consumers, in other tasks, such as a CLI rendering an attach
 
 ## Behavior notes
 
-Lagged receivers are dropped, not buffered. The channel is bounded, so a slow consumer that falls behind loses its oldest events, because the hub favors the live run over the laggard.
+Lagged receivers are dropped, not buffered. The channel is bounded, so a slow consumer that falls behind loses its oldest events, because the hub favors the live run over a slow consumer.
 
 A consumer that must not miss anything persists from the event ledger instead, which is `memory::trajectory`'s `EventLedgerObserver` writing `events.jsonl`.
 
 You also get the new 0.4.0 events forwarded: `GateDecision`, `BudgetWarn`, `PreCompaction`, `CompactionFailed`, and `AttemptReset`, each mapped to its kind in call order.
+
+`RepetitionDetected` is forwarded too since 0.7.0, carrying the stream repetition guard's verdict.
 
 For the deep dive, see [The event hub](/extensions/event-hub/).

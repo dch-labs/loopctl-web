@@ -238,3 +238,13 @@ Terms from the [Principles](09-principles/01-sans-io.md) pages — the patterns 
 | **`tokio::select!`** | Racing futures; "biased" means the branches are polled in written order (cancel first). |
 | **`#[must_use]`** | A lint: ignoring this return value is probably a bug. |
 | **Object safety** | A trait usable as `dyn Trait` (boxed, erased concrete type) — all loopctl's plugin traits are. |
+
+## Terms added in 0.7.0
+
+| Term | Meaning |
+|---|---|
+| **Stream repetition guard** | The armed-by-default detector that aborts a model call whose output repeats one byte window verbatim or runs away on one character (0.7.0). |
+| **Runaway line** | `SINGLE_CHAR_RUNAWAY_BYTES`, the 4 KiB a trailing run of one character must reach before the guard reports it. |
+| **Length-cut refusal** | `LoopError::LengthCutNoOutput`, the ending a length-cut salvage takes when the anchored context figure shows the conversation had room. |
+| **Progressive rate-limit backoff** | The hintless rate-limit wait that doubles from `default_delay` on each consecutive hit up to `max_delay` (0.7.0). |
+| **Delisted tier** | A model tier the price listing dropped, such as `mimo-v2.5-pro`, which prices as unpriced rather than inheriting its base family's rate (0.7.0). |

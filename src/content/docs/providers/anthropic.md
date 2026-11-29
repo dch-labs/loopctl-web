@@ -34,7 +34,7 @@ The field is always sent, as an empty string when there is nothing to send. You 
 
 Your assistant tool calls become `tool_use` content blocks, and your results become `tool_result` blocks carrying `tool_use_id`. Unlike OpenAI, the `is_error` flag travels on the wire. It is set only on errors, because success omits it.
 
-Adjacent assistant messages are merged since 0.4.1. After system-folding, the request build folds runs of adjacent assistant messages into one message, with a `\n\n` separator when two texts would otherwise glue.
+Adjacent assistant messages are merged since 0.4.1. After system-folding, the request build folds runs of adjacent assistant messages into one message, with a `\n\n` separator when two texts would otherwise run together.
 
 Some Anthropic-compatible providers, Z.ai's GLM among them, reject the adjacent shape with `HTTP 400 [1214]`, so the merge is a safety net behind the machine's own compaction seam. Whatever a compactor or host hands this client, your wire carries a legal shape.
 
@@ -46,10 +46,10 @@ The client latches signatures into `MessagePart::Thinking`. Those are the `signa
 
 Continuation requests replay prior turns' thinking blocks verbatim when `replay_reasoning(true)` is on the builder, which is the default. Two reasons:
 
-- Some Anthropic models refuse to continue a conversation whose earlier thinking lacks a valid signature, so that round trip is load-bearing.
+- Some Anthropic models refuse to continue a conversation whose earlier thinking lacks a valid signature, so that round trip is required.
 - Keeping the history byte-stable also keeps the provider's prompt caches hitting.
 
-A part somehow carrying both a signature and a redacted payload answers with the redacted block, because the wire block is a one-of pair. That foreign state is pinned in 0.6.0. See [reasoning fidelity](/core-data/reasoning-fidelity/).
+A part carrying both a signature and a redacted payload answers with the redacted block, because the wire block is a one-of pair. That foreign state is pinned in 0.6.0. See [reasoning fidelity](/core-data/reasoning-fidelity/).
 
 ### Usage accounting
 
@@ -61,7 +61,7 @@ A mid-stream revision that arrives on `message_delta` folds additively into the 
 
 ## The thinking capability probe
 
-A request that resolves a thinking effort reads `GET /v1/models/{model}` once per model and writes the thinking control that model accepts, added in 0.5.0. One spelling for every model on the endpoint would misserve an adaptive tier, so the client follows the disclosure:
+A request that resolves a thinking effort reads `GET /v1/models/{model}` once per model and writes the thinking control that model accepts, added in 0.5.0. One spelling for every model on the endpoint would not fit an adaptive tier, so the client follows the disclosure:
 
 | The model discloses | The client writes |
 |---|---|
@@ -76,7 +76,7 @@ An inconclusive one, transport failure, 401, 429, or any 5xx, is filed nowhere a
 
 A request with no effort never probes, so its wire stays byte-identical and it pays no extra call. `set_model` never flushes a filed answer, because an answer about a model is still true of that model.
 
-## Structured output: the forced-tool trick
+## Structured output through a forced tool call
 
 Anthropic has no native `response_format`, so when you request one the client synthesizes it as a single forced tool:
 
@@ -104,8 +104,8 @@ A multi-turn loop re-sends the whole conversation on every request. The provider
 The four breakpoints:
 
 1. The last tool definition, which is your stable, slowly-changing prefix.
-2. The system prompt, rewritten from its plain-string form into one marked text block. An empty system stays a string, because marking nothing buys no cache.
-3. and 4. The last two eligible content blocks of the final message. That placement keeps the previous request's prefix cached while it rolls the frontier forward one turn at a time.
+2. The system prompt, rewritten from its plain-string form into one marked text block. An empty system stays a string, because an empty system has nothing to cache.
+3. and 4. The last two eligible content blocks of the final message. That placement keeps the previous request's prefix cached while it advances the cache boundary one turn at a time.
 
 Two rules shape the placement:
 

@@ -4,7 +4,7 @@ sidebar:
   order: 7
 ---
 
-`loopctl-client` is the family's fifth companion crate, and it lives in `crates/client/`. It gives you one object-safe client interface for everything daemon-facing, so no family binary smears the protocol across its internals.
+`loopctl-client` is the family's fifth companion crate, and it lives in `crates/client/`. It gives you one object-safe client interface for everything daemon-facing, so no family binary spreads the protocol across its internals.
 
 Your CLI's daemon-facing verbs, your TUI's attach, stream, and approval surfaces, and future third-party clients all consume `DaemonClient`. In-process consumers implement the same `LoopctlClient` interface, so you pick a mode without your call sites changing shape.
 

@@ -10,9 +10,9 @@ sidebar:
 
 No network, no files, no clock, no randomness, and nothing whose answer could differ from one run to the next.
 
-All of that lives in a separate shell that does the dirty work and reports back to your program.
+All of that lives in a separate shell that performs the IO and reports back to your program.
 
-loopctl's engine is built this way. If you read one page about how loopctl works, the [big idea](/start-here/the-big-idea/) page shows you the split.
+loopctl's engine is built this way. If you read one page about how loopctl works, the [engine architecture](/start-here/the-big-idea/) page shows you the split.
 
 This page explains the pattern itself: where it came from, what it buys you, what it costs, and how to spot it in your code.
 
@@ -20,14 +20,14 @@ This page explains the pattern itself: where it came from, what it buys you, wha
 
 **IO (input/output)** is anything a program does to reach outside its own memory:
 
-| Outside thing | Why it's trouble for a decision-maker |
+| Outside input | Why it is trouble for a decision-maker |
 |---|---|
-| The network | Slow, flaky, different answers every time |
+| The network | Slow, unreliable, different answers every time |
 | Files, databases | Can change between two looks |
 | The clock | "Now" is a different value every millisecond |
 | Randomness | Two identical questions get different answers |
 
-The common thread: **IO makes your behavior depend on things you do not control.** A decision-maker that touches IO becomes hard to test, because you must fake the world.
+The common thread: **IO makes your behavior depend on factors you do not control.** A decision-maker that touches IO becomes hard to test, because you must fake the world.
 
 It becomes hard to save, since an open network connection does not serialize. And it becomes hard to reason about.
 
@@ -66,18 +66,18 @@ Your core never calls anything. It only ever asks to be told. That single invers
 
 | Pattern piece | loopctl name | Where it lives |
 |---|---|---|
-| The core | `LoopMachine` (the brain) | `src/engine/core/machine.rs` |
-| The shell | `BareLoop` (the driver / the hands) | `src/engine/bare.rs` + submodules |
-| The instructions | `MachineStep`: `CallLLM` · `CallTools` · `Compact` · `Done` | the brain's only vocabulary |
-| The reports | The feeds: `model_response()` · `tool_results()` · `compaction_result()` · ... | the only way results enter the brain |
+| The core | `LoopMachine` | `src/engine/core/machine.rs` |
+| The shell | `BareLoop` (the driver) | `src/engine/bare.rs` + submodules |
+| The instructions | `MachineStep`: `CallLLM` · `CallTools` · `Compact` · `Done` | the core's only vocabulary |
+| The reports | The feeds: `model_response()` · `tool_results()` · `compaction_result()` · ... | the only way results enter the core |
 
 Your discipline is enforced by details, not comments:
 
-- **Settings are never stored in your brain.** The driver hands your brain a fresh `MachinePolicy` of max turns, context window and thresholds on every step.
+- **Settings are never stored in the core.** The driver hands the core a fresh `MachinePolicy` of max turns, context window and thresholds on every step.
 
-- This is what keeps your brain serializable: saved state is pure data, with no config to drift out of sync.
+- This is what keeps the core serializable: saved state is pure data, with no config to drift out of sync.
 
-- **Your brain holds no clock, no connection, no handle to anything.** Turn counts and token estimates are numbers your driver feeds it, not things it observes.
+- **The core holds no clock, no connection, no handle to anything.** Turn counts and token estimates are numbers your driver feeds it, not values it observes.
 
 - **Asking never changes anything.** `next_step()` is pure: call it twice in a row and you get the same answer.
 
@@ -85,7 +85,7 @@ Your discipline is enforced by details, not comments:
 
 ## The vocabulary, in actual types
 
-The brain's entire outward vocabulary is four instructions, and its inward vocabulary is the matching feedback methods. In real types, with signatures shortened:
+The core's entire outward vocabulary is four instructions, and its inward vocabulary is the matching feedback methods. In real types, with signatures shortened:
 
 ```rust
 enum MachineStep {
@@ -99,7 +99,7 @@ impl LoopMachine {
     // the one question
     fn next_step(&mut self, policy: MachinePolicy) -> MachineStep;
 
-    // the feeds — the ONLY way results enter the brain
+    // the feeds — the ONLY way results enter the core
     fn accept_input(&mut self, input: &str);
     fn model_response(&mut self, response: Message, context_tokens: u64);
     fn tool_results(&mut self, messages: Vec<Message>);
@@ -111,15 +111,15 @@ impl LoopMachine {
     fn fail(&mut self, error: LoopError);
 
     // the two maintenance calls, used only by the exit door
-    fn commit_pending(&mut self);    // success exit: scratchpad → notebook
-    fn salvage_pending(&mut self);   // cancel/failure exit: coherent prefix → notebook
-    fn discard_pending(&mut self);   // overflow exit: scratchpad → trash (whole)
+    fn commit_pending(&mut self);    // success exit: pending → history
+    fn salvage_pending(&mut self);   // cancel/failure exit: coherent prefix → history
+    fn discard_pending(&mut self);   // overflow exit: pending discarded whole
 }
 ```
 
 Count them: **one question, four instructions, eleven ways in.** That is the complete interface between the two halves of your engine.
 
-Anything else either half knows, it knows about itself.
+Anything else either half needs, it holds itself.
 
 That is exactly why your seam is auditable: the entire set of ways the world can touch your run fits on one screen.
 
@@ -128,7 +128,7 @@ That is exactly why your seam is auditable: the entire set of ways the world can
 ```mermaid
 sequenceDiagram
     participant D as driver (BareLoop)
-    participant M as brain (LoopMachine)
+    participant M as core (LoopMachine)
     participant C as client (ApiClient)
     D->>M: accept_input("summarize this folder")
     loop until Done
@@ -151,32 +151,32 @@ sequenceDiagram
 
 Details a first reading misses:
 
-- **The turn number belongs to your brain.** It names the turn in `CallLLM { turn }`. Your driver never counts turns itself but borrows your brain's count.
+- **The turn number belongs to the core.** It names the turn in `CallLLM { turn }`. Your driver never counts turns itself but borrows the core's count.
 
 - So you get exactly one turn ledger rather than two that can drift. **`tool_results` takes one user message containing all result parts.**
 
-- Your provider convention, that results ride a user-role message, is assembled by your driver and accepted whole by your brain.
+- Your provider convention, that results ride a user-role message, is assembled by your driver and accepted whole by the core.
 
 - One batch, one feed, one state change. **`model_response` does classification.**
 
-- Your brain itself sorts each requested call against the tool names your driver advertised. A known name becomes a pending call awaiting dispatch.
+- The core itself sorts each requested call against the tool names your driver advertised. A known name becomes a pending call awaiting dispatch.
 
 - An unknown name is pre-answered with an `is_error` result, "tool 'x' is not available", which travels back to your model without ever touching the registry.
 
-- Even your error-recovery is a brain decision, made from data. **Your policy is rebuilt every iteration** from session config, run config, and current extras.
+- Even your error-recovery is a core decision, made from data. **Your policy is rebuilt every iteration** from session config, run config, and current extras.
 
-- So a mid-run config change of yours takes effect on the very next step. That is why nothing setting-shaped is ever serialized.
+- So a mid-run config change of yours takes effect on the next step. That is why nothing setting-shaped is ever serialized.
 
 ## What serializes, exactly
 
 "Save the run" is `serde_json::to_string(&machine)`. Here is what is inside the bytes, and what deliberately is not:
 
-| Serializes (the brain) | Stays behind (the shell) |
+| Serializes (the core) | Stays behind (the shell) |
 |---|---|
 | `state` — including `Failed` *with its error record* | the client, the registry, every observer/hook/middleware |
 | `history` + `pending` — both message buffers | the cancel signal (a fresh one is wired on restore) |
 | `turns_taken`, `context_tokens`, `cancelled` | the policy — settings are re-supplied per step |
-| `pending_tools` — including pre-answered unknown-tool results | nothing else: the brain has nothing else |
+| `pending_tools` — including pre-answered unknown-tool results | nothing else: the core has nothing else |
 
 Two refinements that your tests pin. `fail()` stores the error inside `Terminal(Failed)` before anything could be serialized.
 
@@ -188,35 +188,35 @@ The reason: your state is your behavior.
 
 ## What the pattern buys you
 
-### 1. Testing without theater
+### 1. Testing without mocks
 
 To test "does the engine compact at 95% of the window?", you build a machine, feed it a fake token count, and read its step.
 
-No mock HTTP server, no sleeping, no flakiness. Your engine's behavior tests run in microseconds because your brain has nothing slow inside it.
+No mock HTTP server, no sleeping, no intermittent failures. Your engine's behavior tests run in microseconds because the core has nothing slow inside it.
 
 ### 2. Pause anywhere, resume anywhere
 
 Your plain data can be serialized, turned into bytes with `serde` and stored.
 
-Because your brain is nothing but plain data, your run can be saved mid-flight on one machine and restored on another.
+Because the core is nothing but plain data, your run can be saved mid-flight on one machine and restored on another.
 
-The resumed brain makes identical decisions, which a test pins. You cannot serialize an open network connection.
+The resumed core makes identical decisions, which a test pins. You cannot serialize an open network connection.
 
 That is exactly why the connection lives in your shell.
 
 ### 3. The engine outlives any provider
 
-The brain does not know what an OpenAI or an Anthropic is. All model access flows through one small trait, `ApiClient`, in the shell. New providers plug in without the decision logic ever noticing.
+The core does not know what an OpenAI or an Anthropic is. All model access flows through one small trait, `ApiClient`, in the shell. New providers plug in without the decision logic ever noticing.
 
 ### 4. Determinism makes bugs reproducible
 
-When a run misbehaves, the sequence of (state, feed) pairs is a complete, replayable explanation. Nothing hidden happened between two lines of your log, and nothing could happen, because the brain cannot act on its own.
+When a run misbehaves, the sequence of (state, feed) pairs is a complete, replayable explanation. Nothing hidden happened between two lines of your log, and nothing could happen, because the core cannot act on its own.
 
 ## What the pattern costs
 
-Honest accounting: this split is not free.
+This split is not free.
 
-- **Every outcome needs a matching feed.** Your brain cannot "find out" on its own, so your shell must faithfully report model replies, tool results, compaction outcomes and cancel requests.
+- **Every outcome needs a matching feed.** The core cannot "find out" on its own, so your shell must faithfully report model replies, tool results, compaction outcomes and cancel requests.
 
 - A forgotten feed path is a real bug class for you. This is why your driver routes all exits through one `finalize()` door.
 
@@ -226,7 +226,7 @@ Honest accounting: this split is not free.
 
 - A sans-IO loop must phrase that as a step, a state, and a feed. The machinery in [the state machine](/engine/state-machine/) and [the driver loop](/engine/driver-loop/) pages is that plumbing.
 
-- **Your split must be honest.** One sneaky clock read or network call inside your brain and your guarantees of serializable, deterministic and testable silently break.
+- **Your split must be strict.** One stray clock read or network call inside the core and your guarantees of serializable, deterministic and testable silently break.
 
 - The boundary is a discipline for you, not a wall the compiler enforces here.
 
@@ -248,7 +248,7 @@ Whenever loopctl needs both deciding and doing for one of your features, the dec
 
 ## Related pages
 
-- [The big idea](/start-here/the-big-idea/): the same split, as your introduction.
+- [Engine architecture](/start-here/the-big-idea/): the same split, as your introduction.
 
 - [State machines](/principles/state-machines/): the shape your pure core takes.
 

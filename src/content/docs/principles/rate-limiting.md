@@ -41,11 +41,11 @@ sustained rate: forever, 1 request per second;
                never more than 60 in any single burst from empty.
 ```
 
-Your bucket is a savings account. It lets you save up capacity for a burst, then re-earns it at a fixed wage.
+Your bucket acts like a reserve: it stores capacity for a burst, then re-earns it at a fixed rate.
 
 Compare the naive alternative, "at most 1 request per second", which forbids legitimate bursts and wastes capacity you have earned but not spent.
 
-**The lazy-refill trick.** An obvious implementation runs a background task dripping tokens into your bucket. loopctl does it with no timer at all.
+**Lazy refill.** An obvious implementation runs a background task dripping tokens into your bucket. loopctl does it with no timer at all.
 
 Each `take()` of yours looks at the wall clock, computes how much time elapsed since the last refill, adds `elapsed × r` tokens capped at C, and updates the bookmark.
 
@@ -98,7 +98,7 @@ flowchart TD
     W -- "waited 30s (max)<br/>with nothing" --> SENDANY["send anyway —<br/>better to risk one 429<br/>than hang the agent"]
 ```
 
-That last arrow is a philosophy, not an accident for you. Client-side limiting is throttling yourself politely, and it must never become deadlocking yourself.
+That last arrow is a philosophy, not an accident. Client-side limiting is self-throttling, and it must never become self-deadlocking.
 
 Your wait is bounded by `rate_limit_max_wait`, default 30 s, and it is cancellation-aware. Past the bound your request goes out and takes its chances.
 
@@ -106,11 +106,11 @@ Your wait is bounded by `rate_limit_max_wait`, default 30 s, and it is cancellat
 
 Prevention is a guess. Your server's answer is a measurement. When a 429 still arrives, or a 503 or 529 overloaded, which get the same treatment, your [stream handler](/core-data/stream-events/) switches to the reactive ladder:
 
-1. **Honor `Retry-After`.** Your response usually carries a header saying exactly how long to wait. That hint wins over any formula, because the server knows its own load.
+1. **Honor `Retry-After`.** Your response usually carries a header saying exactly how long to wait. That hint wins over any formula, because the server measures its own load.
 
 2. Your wait is capped at 60 s so a hostile or broken hint cannot freeze your agent.
 
-3. **Retry with the hint as the delay**, up to `fallback_after_retries`, default 3, times.
+3. **Retry with the hint as the delay**, up to `fallback_after_retries`, default 3, times. With no parseable hint, your wait starts at `default_delay`, 5 s, and doubles on each consecutive hit up to the cap (0.7.0).
 
 4. **Escalate.** Still limited after 3 tries, your failure becomes `RateLimitEscalation` and is reported to the [model circuit breaker](/safety/fallback/), which can reroute the whole turn to a backup model.
 
@@ -126,19 +126,21 @@ The numbered flow above hides three exact rules worth having on record for you.
 
 An `Api` error whose text contains "rate limit" or "429". An `Http` error with status 429, or 503/529 classified as Overloaded rather than plain rate limiting.
 
-Your server is drowning rather than rationing, so it gets the same treatment with a different label for your dashboards.
+Your server is overloaded rather than rationing, so it gets the same treatment with a different label for your dashboards.
 
 **Delay: how the hint is honored.** `Retry-After` is parsed as delta-seconds, and as an HTTP-date when you build the `providers` feature on, then reduced to `min(hint, 60 s)`.
 
-The cap is what keeps a hostile or broken hint from freezing your agent. With no hint at all your default is 5 s.
+The cap is what keeps a hostile or broken hint from freezing your agent. With no hint at all your first wait is 5 s, and each consecutive hintless hit doubles it up to the cap.
+
+That ramp arrived in 0.7.0, because a flat 5 s ladder never outlasts a quota window measured in minutes.
 
 Every wait of yours is additionally clamped to the turn's remaining total deadline.
 
-**Escalation: the exact rungs.** Your retries 1 to 3 honor the hint. The 4th rate-limit failure escalates, as `RateLimitEscalation { attempts, retry_after }`, recorded on your model breaker as `FailureKind::RateLimit`.
+**Escalation: the exact rungs.** Your retries 1 to 3 honor the hint, or the doubling floor when there is none. The 4th rate-limit failure escalates, as `RateLimitEscalation { attempts, retry_after }`, recorded on your model breaker as `FailureKind::RateLimit`.
 
 Past the 5th comes a hard stop, then the non-streaming fallback if you enable it, else failure.
 
-Note what never happens: a same-model retry disguised as a fallback. A rate limit is charged against your model's quota however the bytes travel, so your only honest moves are wait, escalate, or switch models.
+A same-model retry is never disguised as a fallback. A rate limit is charged against your model's quota however the bytes travel, so your only options are to wait, escalate, or switch models.
 
 ## Why two layers
 

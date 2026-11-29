@@ -16,7 +16,7 @@ It also gives you `LoopMachine`, `MachineState`, `MachineStep`, `MachineOutcome`
 
 ## Behavior notes
 
-Two namespaces sit behind one door. `engine::core` holds the brain-side types, and `engine::bare` holds the driver.
+Two namespaces sit behind one door. `engine::core` holds the core types, and `engine::bare` holds the driver.
 
 Most user code imports from `engine` directly, so the split never notices a change to your imports.
 

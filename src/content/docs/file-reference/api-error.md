@@ -16,7 +16,7 @@ Each has a constructor, such as `http_with_status`, `rate_limited`, and `auth_in
 
 `is_rate_limited()` catches 429, 503, and 529 in any shape.
 
-`is_context_overflow()` runs a broad substring match over "context", "too many tokens", "exceeds maximum", and "max tokens". That breadth is deliberate: false positives route through compaction, which is the right recovery anyway.
+`is_context_overflow()` runs a broad substring match over "context", "too many tokens", "exceeds maximum", and "max tokens". That breadth is deliberate: false positives route through compaction, which is the right recovery either way.
 
 `parse_retry_after` reads RFC 9110 `Retry-After` as seconds or an HTTP-date.
 

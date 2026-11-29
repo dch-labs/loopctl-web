@@ -18,3 +18,7 @@ The single error enum for every framework operation, `#[non_exhaustive]`, serde 
 - `ToolRecoveryExhausted.attempts` counts total calls (6 = original + 5 retries).
 
 Deep dive: [Errors](../01-core-data/05-errors.md).
+
+## Changes in 0.7.0
+
+`LoopError` has 25 variants. 0.7.0 added `RepetitionDetected { period_bytes, repeats, usage }` and `LengthCutNoOutput { used, limit }`, both recoverable.

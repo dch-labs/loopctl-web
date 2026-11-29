@@ -6,7 +6,7 @@ This file counts model failures, switches to your backup models, and probes the 
 
 ## Key items
 
-`FallbackState` is `Primary`, `Fallback`, or `Recovering`. During recovery, transient failures stack toward a re-trip at `trip_threshold` since 0.4.0, so a dying primary no longer keeps the probe alive.
+`FallbackState` is `Primary`, `Fallback`, or `Recovering`. During recovery, transient failures stack toward a re-trip at `trip_threshold` since 0.4.0, so a failing primary no longer keeps the probe alive.
 
 Your model-name setters reject blank names, and an empty chain fails closed rather than serving the known-bad primary.
 

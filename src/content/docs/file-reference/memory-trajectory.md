@@ -38,7 +38,7 @@ This is a pure listener. It never blocks, vetoes, or fails your run. Every captu
 
 A tool turn's `duration_ms` is the sum of the engine's two per-phase turn-end events, model phase and tool phase, so your full turn wall clock is kept. The repeated token totals are last-wins.
 
-A retried tool call appears once per attempt, oldest first, because those entries are your recovery story. A call still in flight when the run ends renders `ok: false`, timed to the run end.
+A retried tool call appears once per attempt, oldest first, because those entries record your recovery. A call still in flight when the run ends renders `ok: false`, timed to the run end.
 
 Out-of-order or partially observed event streams are absorbed, with one slot per turn index ordered by index.
 

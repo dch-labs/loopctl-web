@@ -4,7 +4,7 @@ sidebar:
   order: 4
 ---
 
-A context contributor is the simplest extension point in loopctl. Before each model call, every registered contributor is asked whether it wants to add a message to this turn's request. Its answer rides that request and then vanishes. The source is `src/contributor.rs`.
+A context contributor is the simplest extension point in loopctl. Before each model call, every registered contributor is asked whether it has a message to add to this turn's request. Its answer rides that request and then vanishes. The source is `src/contributor.rs`.
 
 The classic use is keeping a small model on task by re-sending the original goal every few turns.
 
@@ -21,7 +21,7 @@ pub struct ContributorContext<'a> {
 }
 ```
 
-Return `Some(message)` to inject, or `None` to stay quiet this turn.
+Return `Some(message)` to inject, or `None` to add nothing this turn.
 
 A `Role::System` message is usually the right choice, because providers route it correctly. loopctl folds system content into each provider's native shape.
 
@@ -48,12 +48,12 @@ A `GoalReminder` has been default-wired into every fresh construction since 0.4.
 
 ## The lifecycle
 
-Six behaviors are worth internalizing:
+Six behaviors are worth knowing:
 
 - Contributors are consulted at the top of each turn, in registration order, before the request is built.
 - Their messages are prepended to that turn's request, extras first, conversation after.
 - They are never persisted. Not into history, not into pending, and not into the audit trail.
-- Your contributor is asked again next turn, and if it returns nothing its message is absent. There is nothing to clean up, ever.
+- Your contributor is asked again next turn, and if it returns nothing its message is absent. There is nothing to clean up.
 - If a turn defers to compaction because the fuller payload crossed the threshold, the retried turn consults your contributors again against the compacted history. The reserved budget guarantees the fresh extras still fit.
 - Extras count toward the context estimate that the compaction trigger uses, which [the LLM turn](/engine/llm-turn/) covers.
 
@@ -80,7 +80,7 @@ Two 0.4.1 siblings extend the idea with different lifetimes. An [attachment](/ex
 
 - A contributor that always returns a large message adds its size to every request, so mind your context budget on small windows.
 
-- `ContributorContext` is deliberately not `Clone` and it borrows only for the consultation, so you cannot stash it for later.
+- `ContributorContext` is deliberately not `Clone` and it borrows only for the consultation, so you cannot store it for later.
 
 ## Related pages
 

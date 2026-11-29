@@ -57,3 +57,7 @@ Both ledger files (`trajectory.jsonl`, `events.jsonl`) are created owner-only `0
 - [Memory: trajectory capture](03-memory.md) — the run-level records beside the event-level ledger.
 - [Determinism](../07-file-reference/determinism.md) — the seams that make a replayed run's events byte-stable.
 - [File reference: observer/hub.rs](../07-file-reference/observer-hub.md)
+
+## RepetitionDetected forwarded (0.7.0)
+
+`LoopEvent::RepetitionDetected` forwards the [stream repetition guard](../01-core-data/09-repetition-guard.md)'s verdict, carrying the same payload the observer context carried.
