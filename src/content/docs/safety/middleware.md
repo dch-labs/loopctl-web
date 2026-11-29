@@ -4,7 +4,7 @@ sidebar:
   order: 1
 ---
 
-Middleware is how you change what happens around a tool call without touching your tools or the engine. Kill slow calls, deny dangerous ones, cap giant outputs, cache repeats, verify writes. You register layers in a pipeline, and every dispatched call flows through them. Sources: `src/middleware.rs` and `src/middleware/*.rs`.
+Middleware changes what happens around a tool call without touching your tools or the engine: time out slow calls, deny dangerous ones, limit large outputs, cache repeats, and verify writes. You register layers in a pipeline, and every dispatched call flows through them. Sources: `src/middleware.rs` and `src/middleware/*.rs`.
 
 ## The pipeline model
 
@@ -104,7 +104,7 @@ A `Deny` short-circuits with a soft error and zero duration, so nothing inside r
 
 A multipart output shares one budget across its text parts, and images pass through untouched. `new(0)` disables the cap.
 
-This matters for agents that read big files, because one uncapped `Read` can blow your context window.
+This matters for agents that read big files, because one uncapped `Read` can exhaust your context window.
 
 ### UnknownToolMiddleware, a suggestion layer
 
@@ -132,12 +132,12 @@ Five rules decide what a hit means:
 - The key is the tool name plus a hash of the input, with key order canonicalized.
 - Errors are never cached, and neither are write results.
 - A failed write does not invalidate anything, because the filesystem did not change.
-- A hit appends `[cached]` and carries the requesting call's id, which matters little since the engine stamps ids authoritatively anyway.
+- A hit appends `[cached]` and carries the requesting call's id, which is secondary, since the engine stamps ids authoritatively.
 - A hit replays the original duration, so your health stats still track real latency.
 
 There is no capacity limit, so pair long sessions with a short TTL.
 
-### VerifyMiddleware, proof that writes worked
+### VerifyMiddleware, post-write verification
 
 This layer runs your `Verifier` after a write-class tool succeeds, then appends the verdict:
 
@@ -160,7 +160,7 @@ A wrapped `sh -c "…"` call must name an allowed shell, and the inner command i
 
 You get one-line diagnostics written for a small-model reader.
 
-Verification that actually runs something, such as your test suite, stays your territory: bring your own `Verifier`. `NoopVerifier` remains the explicit opt-out.
+Verification that runs something, such as your test suite, remains your responsibility: bring your own `Verifier`. `NoopVerifier` remains the explicit opt-out.
 
 ### RedactingMiddleware, secret scrubbing
 
@@ -178,7 +178,7 @@ This layer needs `features = ["tool_shield"]`. It consults a `ToolSafetyShield`,
 
 A `Block` decision becomes a soft error, and a `Warn` decision logs and proceeds. Every admitted call is recorded, so a multi-call rule such as a download followed by a pipe to a shell can fire across turns.
 
-[The shield page](/safety/tool-shield/) tells that story in full.
+[The shield page](/safety/tool-shield/) covers it in full.
 
 ## Getting the order right
 
@@ -190,7 +190,7 @@ output_limit → verify → memoize → [core]
 
 Memoize sits innermost so the cache holds the raw result. The cache never holds verify diagnostics, and every write is verified anew. The cap sits outermost so it truncates the combined output, which means verify diagnostics cannot escape the cap.
 
-Five slots are worth pinning down:
+Five placements are worth knowing:
 
 | Layer | Recommended slot | Why |
 |---|---|---|

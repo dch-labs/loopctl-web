@@ -24,9 +24,9 @@ Since 0.4.1 you also get `sync_into(&registry).await`, which re-lists the server
 
 Your prefix namespaces names client-side as `prefix__tool`, and the un-prefixed name is what `tools/call` forwards.
 
-Exceed the call timeout and you get a soft error naming the tool and its budget, so a wedged server costs you one result, not the loop.
+Exceed the call timeout and you get a soft error naming the tool and its budget, so a stalled server costs you one result, not the loop.
 
-Stdio children die with your client handle, since rmcp kills them with a 3s grace. In-process needs a tokio runtime and cannot reconnect.
+Stdio children are terminated with your client handle, since rmcp terminates them after a 3s grace. In-process needs a tokio runtime and cannot reconnect.
 
 Refresh does not retro-update tools you already registered, and duplicate names after prefixing collapse with the first kept. `sync_into` is the retro-updating path for your live registries.
 

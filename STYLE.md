@@ -120,10 +120,54 @@ fact the page already carries, so a facts run is not clean at zero:
   64 by the `loopctl.think.calls` removal, and `deprecated` in the
   tool-dispatch page, the Think counter that removal turned from deprecated
   into removed.
+- The 2026-11-22 wording group, casual prose removed by the professional-wording
+  pass, none carrying a fact: `honest` (x5), `friends` (x4), `rug-pull` (x3),
+  `honestly` (x3), `body` (x3), `anyway` (x3), `wedged` (x2), `wedge` (x2),
+  `story` (x2), `serves` (x2), `hand-rolled` (x2), `door` (x2), and one each of
+  `yourself`, `yes/no`, `world`, `work`, `weights`, `wage`, `UB-adjacent`,
+  `twist`, `turf`, `true`, `trick`, `Trap`, `take`, `surprised`, `silence`,
+  `sanely`, `requests`, `reality`, `quietly`, `present-tense`, `policy`,
+  `poisoned`, `point`, `pinning`, `ping-ponging`, `paged`, `notices`,
+  `nothing`, `nobody`, `news`, `near-echoes`, `narrates`, `mid-sentence`,
+  `mid-life`, `loss`, `load-bearing`, `lives`, `like`, `last-ditch`,
+  `laggard`, `killer`, `keeper`, `keep`, `intentions`, `hope`, `honesty`,
+  `hit`, `Hint`, `hiccups`, `hiccup`, `hard-won`, `hangs`, `hammering`,
+  `Gotcha`, `friend`, `free-ness`, `forever`, `fine`, `dying`, `down`, `die`,
+  `death`, `dance`, `creditable`, `clean`, `clause`, `chit-chat`, `buys`,
+  `business`, `brake`, `brains`, `book`, `blind`, `bleachers`, `bite`, `away`,
+  `anti-footguns`, `against`. Two facts changed on purpose: `5.0` and `v0.5.0`
+  in `guide.md`, corrected to 0.6.0 with the corpus, and `0.1..1.0` in
+  `budget-gate.md`, a duplicated sentence whose sweep range survives as
+  "1 to 100,000 against fractions 0.1 to 1.0". One fence line in
+  `engine/termination.md` was reworded with the same carve-out fact kept.
+- The same-day metaphor group, from the pass that removed the brain/hands and
+  notebook/scratchpad vocabulary corpus-wide: `brain` (many forms and fence
+  lines, incl. `brain.next_step`, `Brain-`, `participant M as brain ...`),
+  `hands`, `BRAIN`/`THE HANDS` diagram labels, `notebook`, `scratchpad`,
+  `says` (a table header, now "decides"), `glue`/`glued`, `throw`/`thrown`,
+  `trash` (code-comment spellings, now commit/discard and pending/history).
+  Same facts, plain words.
+- The 2026-11-29 review group, prose removed while finishing the wording pass,
+  none carrying a fact: `actually` (46), `things` (about 30, now a specific
+  noun), `die` and its forms (about 25, now fail, end or terminate), `honest`
+  (10, now accurate or explicit), `full story` (10, now explanation or
+  details), `anyway` (6), `flaky` (9, now unreliable), `give up` (8, now
+  stop), `glue` (4, now commit, attach or run together), `The hands` (2, now
+  the driver), `hand-rolled` (2, now custom), `nearest-neighbour` (8, now the
+  crate's own `nearest-neighbor`), and one each of `and friends`, `wedged`,
+  `laggard`, `field grab`, `re-dial`, `load-bearing`, `rule of thumb`,
+  `under the hood`, `out of the box`, `real-world`, `forced-tool`,
+  `cheap-store`, `yes/no`, `and/or`, `e.g.`, `etc.`, `remotely`, `equipment`,
+  `chose`, `noting`, `flakiness`. Rhetorical questions in prose became
+  statements, including the headings "What a cancel actually does", "Why not
+  kill it outright?", "After a failed run: what now?", "The one thing Modify
+  does not do", and "Gotchas collected here". None had an inbound anchor link.
 
-The corpus sits at 18 flagged pages against the ported reference copy, 19 against
-the site's own pre-rewrite text. That is the pass line. Treat a run above it as a
-regression, and a run below it as a fact restored rather than noise cleared.
+Measured against the text before the 2026-11-22 wording pass, `master` at
+`0dbbe3e`, the corpus sits at 79 flagged pages. That is the pass line. Treat a
+run above it as a regression, and a run below it as a fact restored rather than
+noise cleared. Re-measure against the new `master` once the pass is committed
+and reset the line. A clean run is the goal after that.
 
 ## Checking
 

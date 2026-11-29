@@ -4,7 +4,7 @@ sidebar:
   order: 7
 ---
 
-A run ends in exactly one of five shapes, with a few new error faces inside them.
+A run ends in exactly one of five shapes, with a few error variants inside them.
 
 This page is your complete map: what triggers each ending, the code path it takes, and what state is left behind for you.
 
@@ -15,14 +15,14 @@ This page is your complete map: what triggers each ending, the code path it take
 | **Completed** | A model reply with no tool calls | `Ok(Run)` with `output` set |
 | **MaxTurnsExceeded** | `turns_taken >= RunConfig::max_turns` (default 200) | `Err(LoopError::MaxTurnsExceeded { max })` |
 | **Cancelled** | The cancel signal fired | `Err(LoopError::Cancelled)` — clean stop, not a failure |
-| **ContextExceeded** | Compaction couldn't shrink enough | `Err(LoopError::ContextExceeded { used, limit })` |
-| **Failed** | Any other error: provider dead, loop detected, recovery exhausted... | `Err(the matching LoopError)` |
+| **ContextExceeded** | Compaction could not shrink enough | `Err(LoopError::ContextExceeded { used, limit })` |
+| **Failed** | Any other error: provider unavailable, loop detected, recovery exhausted... | `Err(the matching LoopError)` |
 
-Note the retention asymmetry, new in 0.4.0. **`Completed` commits the whole scratchpad.** **`Cancelled` and ordinary failures salvage the coherent prefix**, so completed turns commit and the in-flight exchange drops. That means an interrupt costs you one turn, not the run's conversation.
+The retention asymmetry is new in 0.4.0. **`Completed` commits all of `pending`.** **`Cancelled` and ordinary failures salvage the coherent prefix**, so completed turns commit and the in-flight exchange drops. That means an interrupt costs you one turn, not the run's conversation.
 
-**The `ContextExceeded` family discards the scratchpad whole**, because an unshrinkable over-window history must not wedge every future run you start.
+**The `ContextExceeded` family discards `pending` entirely**, because an unshrinkable over-window history must not block every future run you start.
 
-One further exception cuts across all of this. A run that compacted mid-run and then failed keeps the compacted history, because compaction is a commit point. [The big idea](/start-here/the-big-idea/) covers why.
+One further exception cuts across all of this. A run that compacted mid-run and then failed keeps the compacted history, because compaction is a commit point. [Engine architecture](/start-here/the-big-idea/) covers why.
 
 ## The code paths, one by one
 
@@ -58,7 +58,7 @@ cancel fires → some biased select! returns Err(Cancelled)
   → Err(Cancelled)
 ```
 
-The full story is in [cancellation](/engine/cancellation/). The distinction between Cancelled and Failed is deliberate, because your code can treat a user stop as control flow through `err.is_cancelled()`.
+The full explanation is in [cancellation](/engine/cancellation/). The distinction between Cancelled and Failed is deliberate, because your code can treat a user stop as control flow through `err.is_cancelled()`.
 
 ### ContextExceeded
 
@@ -92,12 +92,12 @@ B) no-progress guard:
    → machine goes Terminal(Failed(CompactionStalled)) directly
    → Done arm → finalize(Some(err))
    (carve-out: a threshold-triggered stall whose payload still fits the
-    window defers and serves instead — only emergency-line stalls die)
+    window defers and proceeds instead — only emergency-line stalls end the run)
 ```
 
-In all of these, your buffers are left as they were. The full stories are [compaction](/engine/compaction/) and [context accounting](/engine/context-accounting/).
+In all of these, your buffers are left as they were. The full explanations are [compaction](/engine/compaction/) and [context accounting](/engine/context-accounting/).
 
-Whatever still kills your run, the run-end carries `unfinished_input`, so your host can offer one-click resubmission.
+Whatever still ends your run, the run-end carries `unfinished_input`, so your host can offer one-click resubmission.
 
 ### Failed (everything else)
 
@@ -109,7 +109,7 @@ a handler returns Err (provider, dispatch, loop detected, recovery exhausted,
   → Err(error)
 ```
 
-The `Done` arm defends itself against future unknown outcomes too. A terminal outcome that maps to no error becomes `LoopError::Internal("unmapped terminal outcome")` rather than silently committing as success on you.
+The `Done` arm defends itself against future unknown outcomes too. A terminal outcome that maps to no error becomes `LoopError::Internal("unmapped terminal outcome")` rather than silently committing as success.
 
 ## What each ending leaves behind
 
@@ -128,7 +128,7 @@ And `on_run_end` always fires, so your observers see `success: false` and the er
 | Ending | `on_run_end` payload | Other events on the way out |
 |---|---|---|
 | Completed | `success: true` | `on_response` for the final reply; a `memory.consolidate()` if memory is installed |
-| MaxTurnsExceeded | `success: false` + the error | usually none — the check fires *before* the next model call, so the run simply stops |
+| MaxTurnsExceeded | `success: false` + the error | usually none — the check fires *before* the next model call, so the run stops |
 | Cancelled | `success: false` + `Cancelled` | whatever the interrupted phase already emitted (deltas, `on_tool_pre` without its `on_tool_post`, ...) |
 | ContextExceeded | `success: false` + the error | `on_compaction` if a real pass ran before the failure |
 | Failed | `success: false` + the error | failure-specific: `on_stream_failure`, `on_loop_detected`, `on_fallback`... |
@@ -137,38 +137,38 @@ The Cancelled row's "without its post" case is worth flagging for anyone pairing
 
 Pair by id, and treat an orphaned pre as cancelled rather than lost.
 
-### Outcome → error → `stop_reason`, the complete mapping
+### The complete mapping from outcome to error and `stop_reason`
 
 | `MachineOutcome` | `to_loop_error()` | `Run::stop_reason` |
 |---|---|---|
 | `Completed { final_text }` | `None` | `None` — the only ending with no error at all |
 | `MaxTurnsExceeded` | `MaxTurnsExceeded { max }` | that error |
 | `Cancelled` | `Cancelled` | `Cancelled` |
-| `Failed { error }` | the error it was born with | that error |
+| `Failed { error }` | the error it carries | that error |
 
 That mapping is total and mechanical, and the `Done` arm defends the corner case. A terminal outcome that maps to no error becomes `LoopError::Internal("unmapped terminal outcome")` rather than silently committing as success.
 
-## After a failed run: what now?
+## After a failed run
 
 Your agent is **immediately reusable**. Your history is clean, the signal is fresh, and your next `run()` starts from the last good state.
 
-Fix the cause first, or you will hit the same wall:
+Fix the cause first, or you will see the same failure:
 
 | You saw | Typical fixes |
 |---|---|
 | `MaxTurnsExceeded` | raise `max_turns`; simplify the task; the goal reminder is default-wired since 0.4.0 |
-| `ContextExceeded` / `CompactionStalled` | bigger window; the `FallbackCompactor` chain; prune (`set_prune`) to reclaim tool outputs; trim huge tool outputs (`OutputLimitMiddleware`) |
+| `ContextExceeded` / `CompactionStalled` | bigger window; the `FallbackCompactor` chain; prune (`set_prune`) to reclaim tool outputs; trim large tool outputs (`OutputLimitMiddleware`) |
 | `BudgetExhausted` | raise the [budget gate](/safety/budget-gate/)'s limits or let the run end — the point of a budget |
 | `LoopDetected` | fix the tool the model is stuck on; tune detection thresholds; check `ToolSignature` extraction |
 | `Api` / `RateLimitEscalation` | configure [fallback models](/safety/fallback/) and a rate limiter |
-| `ToolRecoveryExhausted` | install a smarter [reflector](/safety/reflection/) or fix the tool |
+| `ToolRecoveryExhausted` | install a better [reflector](/safety/reflection/) or fix the tool |
 | `FallbackExhausted` | wait out the cooldown (default 60s — the next turn probes the primary) or add chain depth |
 
 One more subtle guarantee is worth knowing about your runs. At the end of **every** run, the engine clears a pending loop-detection stop that the run never fired.
 
 That happens, for example, when the model crossed the stop threshold on its last call but then went terminal on its own.
 
-Without this, your next run's first dispatch would be killed by repetitions it never produced. Cross-run detection state is deliberately clean.
+Without this, your next run's first dispatch would be stopped by repetitions it never produced. Cross-run detection state is deliberately clean.
 
 Convergence state, by contrast, deliberately persists, because cross-run answer streaks are meaningful for the opt-in `Stop` and `AskUser` actions you can wire up.
 

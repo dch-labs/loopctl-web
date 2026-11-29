@@ -23,7 +23,7 @@ flowchart TB
 
 **Recovering** means the cooldown has passed, so requests go back to the primary on probation. Two successes close the breaker, and a rate-limit failure re-trips it instantly.
 
-A transient failure during recovery resets the success streak and stacks toward a re-trip at `trip_threshold`. Only rate-limit failures could end probation before, which let a dying primary keep the probe alive forever.
+A transient failure during recovery resets the success streak and stacks toward a re-trip at `trip_threshold`. Only rate-limit failures could end probation before, which let a failing primary keep the probe alive forever.
 
 ### One threshold nuance
 
@@ -47,7 +47,7 @@ An entry recovers when the breaker closes. You can also flip its `available` fla
 
 ### When the chain runs out
 
-`FallbackExhausted` is the honest end of this path. You get it when the breaker is tripped, every chain entry has failed, and the cooldown has not elapsed. The engine fails rather than silently retreating to the known-bad primary.
+`FallbackExhausted` is the explicit end of this path. You get it when the breaker is tripped, every chain entry has failed, and the cooldown has not elapsed. The engine fails rather than silently retreating to the known-bad primary.
 
 That corner is hardened: `active_model()` with an empty chain refuses to serve the known-bad primary and fails closed instead. Once the cooldown passes, your next turn probes the primary rather than failing again.
 
@@ -55,7 +55,7 @@ A manager with no chain never produces this error. It still trips, but it keeps 
 
 ### Names are validated
 
-Two setter validations shipped with 0.4.0. `set_original_model` and `set_fallback_models` reject empty and whitespace-only names, and so does each per-entry name. You get a loud `Config` or `InvalidInput` error. A blank model name used to flow into the per-request `model` override and come back as confusing provider 404s.
+Two setter validations shipped with 0.4.0. `set_original_model` and `set_fallback_models` reject empty and whitespace-only names, and so does each per-entry name. You get a clear `Config` or `InvalidInput` error. A blank model name used to flow into the per-request `model` override and come back as confusing provider 404s.
 
 ## How the engine uses it
 
@@ -72,7 +72,7 @@ flowchart TD
 
 Routing is per-request. The engine overrides the `model` field on each request, so the shared client stays untouched and two loops over one client never cross-wire their models.
 
-One corollary bites people: configure the manager's primary under a different name than the client's model, and every request is silently rerouted. The manager wins.
+One corollary matters: configure the manager's primary under a different name than the client's model, and every request is silently rerouted. The manager wins.
 
 Every routing change notifies you. `on_model_switched(from → to)` fires on a trip, on a chain advance, and on recovery, so your observability sees model churn without wiring anything else.
 
@@ -114,7 +114,7 @@ For reading logs or debugging a stuck breaker, the entire manager is one locked 
 | `active_fallback` | `Option<String>` | Cached first non-failed entry, so routing reads stay O(1). |
 | `fallback_switched_at` | `Option<Instant>` | When your cooldown clock started. |
 
-Install a clock with `with_clock`, `set_clock`, or `clock()` and your tests drive the cooldown without sleeping, added in 0.6.0. A frozen clock holds the dead window forever, and a stepped clock crosses it exactly when you move it. An unpinned manager keeps live time and behaves as before.
+Install a clock with `with_clock`, `set_clock`, or `clock()` and your tests drive the cooldown without sleeping, added in 0.6.0. A frozen clock holds the cooldown forever, and a stepped clock crosses it exactly when you move it. An unpinned manager keeps live time and behaves as before.
 
 Each chain entry is `{ name, available, attempt_count, max_fail_count }`. An entry counts as failed when it is unavailable or when `attempt_count` has reached `max_fail_count`, and that budget defaults to 2. Values below 1 are clamped up.
 

@@ -12,7 +12,7 @@ Gemini puts the model in the path, so you call `:streamGenerateContent?alt=sse` 
 
 The client folds your system prompt into `systemInstruction`, because the API rejects an inline system role and omits the field entirely when it is empty.
 
-`generationConfig` carries your choices. You treat `thinkingConfig.includeThoughts` as an opt-in, and/or you set `responseMimeType` plus `responseJsonSchema` for formats.
+`generationConfig` carries your choices. You treat `thinkingConfig.includeThoughts` as an opt-in, or you set `responseMimeType` plus `responseJsonSchema` for formats, or both.
 
 The default for thoughts is off, which keeps your replies lean until you ask for reasoning.
 

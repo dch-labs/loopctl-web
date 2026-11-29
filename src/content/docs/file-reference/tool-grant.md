@@ -4,7 +4,7 @@ title: "src/tool/grant.rs"
 
 This file is your persisted half of interactive approval, under the `file_grants` feature. A `Grant` is an approval rule that outlives the run where you earned it, such as allowing `Read` on exactly these arguments.
 
-It comes with a narrowness ladder and a rug-pull defense. Your core types compile everywhere, and `FileGrantStore` rides the feature with zero dependencies.
+It comes with a narrowness ladder and a defense against changed tools. Your core types compile everywhere, and `FileGrantStore` rides the feature with zero dependencies.
 
 ## Key items
 
@@ -32,6 +32,6 @@ Your files are created owner-only `0600` and replaced atomically on every write.
 
 The store has a single-writer contract: one process per project. If you run concurrent processes, that is unsupported, and the last replace silently wins.
 
-For the rug-pull defense, pair a grant with the tool's `descriptor_digest()`. A later mismatch means the tool's schema changed, which is your re-ask signal.
+For the changed-tool defense, pair a grant with the tool's `descriptor_digest()`. A later mismatch means the tool's schema changed, which is your re-ask signal.
 
 For the deep dive, see [the grant store](/safety/approvals/#the-grant-store).

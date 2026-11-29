@@ -28,6 +28,6 @@ Read-only forwarding is consistent with the spec's defaults, so your tool gets `
 
 The validation is the security boundary for the schemas you serve. A `$ref` pointing at a URL or file path would make your server do IO mid-listing, so it is refused instead.
 
-MCP's name convention, `^[a-zA-Z0-9_-]{1,64}$`, is the embedding's responsibility, since loopctl imposes no rules on you.
+MCP's name convention, `^[a-zA-Z0-9_-]{1,64}$`, is the embedding's responsibility, since loopctl imposes no rules.
 
 For the deep dive, see [MCP](/integration/mcp/).

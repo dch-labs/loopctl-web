@@ -2,7 +2,7 @@
 title: "src/hooks/context.rs"
 ---
 
-This file holds the payloads your hooks receive, plus the `CompactResult` steering object a pre-compact hook returns. Read it when you wonder what a hook actually knows at the moment it fires.
+This file holds the payloads your hooks receive, plus the `CompactResult` steering object a pre-compact hook returns. Read it when you wonder what a hook knows at the moment it fires.
 
 ## Key items
 

@@ -4,7 +4,7 @@ sidebar:
   order: 10
 ---
 
-When a provider 429s or 500s, your diagnosis needs two things the status line arrives with: the request id and the rate-limit state. The crate captures both at HTTP time and rides them on the typed errors you match and the clients you hold. Source: `src/provider/forensics.rs` and `src/api/error.rs`.
+When a provider 429s or 500s, your diagnosis needs two values that the status line arrives with: the request id and the rate-limit state. The crate captures both at HTTP time and rides them on the typed errors you match and the clients you hold. Source: `src/provider/forensics.rs` and `src/api/error.rs`.
 
 Added in 0.5.0.
 
@@ -12,7 +12,7 @@ Added in 0.5.0.
 
 `ProviderMeta` holds:
 
-- `request_id`, the first present of `x-amzn-requestid`, `x-request-id`, `openai-request-id`, `apiproxy-id`, `cf-ray`, and friends.
+- `request_id`, the first present of `x-amzn-requestid`, `x-request-id`, `openai-request-id`, `apiproxy-id`, `cf-ray`, and related headers.
 - A `RateLimitSnapshot` of the `x-ratelimit-*` and `rate-limit-*` family, as verbatim strings.
 
 The snapshot is never interpreted. Units are per-provider, tokens versus requests, epoch versus HTTP date, and normalizing them here would be guesswork. The values are bounded at capture on char boundaries.
@@ -42,7 +42,7 @@ Check the accessor before you parse error text. The suffix is for humans, and th
 
 Capture happens once, at HTTP time, in the shared `post_json_checked` path. Every OpenAI-compatible, Anthropic, and Gemini client you run inherits it, embeddings included.
 
-Three corners have their own rules. On Bedrock, an exception frame carrying its own `x-amzn-requestid` outranks the response-level id, because that id names the frame that actually failed.
+Three cases have their own rules. On Bedrock, an exception frame carrying its own `x-amzn-requestid` outranks the response-level id, because that id names the frame that failed.
 
 Mid-stream failures name their request too. The id captured when the stream opened rides the error a mid-stream error frame, a chunk-parse failure, a dropped connection, or a provider `error` event at stream end produces.
 
@@ -60,9 +60,9 @@ Three rules govern what you read:
 
 ## Telemetry and the low-water line
 
-Wire failures narrate one metric event with `status`, `class`, and the request id, on the `provider.wire_failures` row. A response reporting under 10% remaining warns once per window at WARN, latched and re-armed by recovery or silence. The per-response state event stays at DEBUG.
+Wire failures emit one metric event with `status`, `class`, and the request id, on the `provider.wire_failures` row. A response reporting under 10% remaining warns once per window at WARN, latched and re-armed by recovery or silence. The per-response state event stays at DEBUG.
 
-Forensics is pure observability. No classification, retry, or rate-limit decision consults it, so acting on `remaining` stays your call. The 8 KiB diagnostic-body bound still truncates with meta attached, and the meta is not a size loophole you can hit.
+Forensics is pure observability. No classification, retry, or rate-limit decision consults it, so acting on `remaining` stays your call. The 8 KiB diagnostic-body bound still truncates with meta attached, and the meta does not bypass the size bound.
 
 ## Migration
 

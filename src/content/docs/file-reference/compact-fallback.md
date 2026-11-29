@@ -30,7 +30,7 @@ Every stage runs against a clone of your original input, so a failed stage's ret
 
 A misbehaving stage's partial or emptied list therefore cannot corrupt its successors, and the all-failed outcome carries the original.
 
-Past the loop, on a chain with no non-failing terminal, failure is honest: `CompactionOutcome::failed("all compactor stages failed")` with your originals intact and nothing evicted. An empty chain has the same shape.
+Past the loop, on a chain with no non-failing terminal, failure is explicit: `CompactionOutcome::failed("all compactor stages failed")` with your originals intact and nothing evicted. An empty chain has the same shape.
 
 Telemetry emits `loopctl.compaction.passes`, one event per successful pass where `stage` is the winner's name, and `loopctl.compaction.degradations`, one per failed stage declined through, tagged `from` and `to`.
 

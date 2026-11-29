@@ -53,7 +53,7 @@ An empty store builds no message, so an attachments-free loop keeps its requests
 
 ## The file ceiling
 
-`FileAttachment::inline` bounds its contents at 8 KiB, cut at a char boundary with a byte-count footer. A host that pins a huge file cannot silently pin the whole window. Pass `truncate = false` to render verbatim at your own risk.
+`FileAttachment::inline` bounds its contents at 8 KiB, cut at a char boundary with a byte-count footer. A host that pins a large file cannot silently pin the whole window. Pass `truncate = false` to render verbatim at your own risk.
 
 ## Budget behavior
 
@@ -61,7 +61,7 @@ The token cost of pinned content flows through the existing payload accounting. 
 
 One larger than the provider will serve at all is beyond any compactor's help. Attachments never enter the history a pass shrinks, so the outcome is provider-dependent.
 
-A permissive backend keeps serving the deferred turns you pin. A rejecting one drives the turn through the salvage retry into the run's `ContextExceeded` death. Pin less than the window.
+A permissive backend keeps serving the deferred turns you pin. A rejecting one drives the turn through the salvage retry into the run's `ContextExceeded` failure. Pin less than the window.
 
 ## Telemetry
 
@@ -82,11 +82,11 @@ Four paths inject per-turn context, and they differ in where content lives and w
 | Attachment | never | yes, pinned verbatim | your code, host state |
 | [Steering](/engine/steering/) | yes, committed | ages out with history | the user, mid-run |
 
-Reach for an attachment when you need the content visible every turn in exact form. The live todo list, a fact the whole session depends on, and the focused file all qualify. Reach for a contributor when you compute the message, like today's date or a goal reminder.
+Use an attachment when you need the content visible every turn in exact form. The live todo list, a fact the whole session depends on, and the focused file all qualify. Use a contributor when you compute the message, like today's date or a goal reminder.
 
 ## Gotchas
 
-1. An attachment eats window every turn you run. The 8 KiB file ceiling exists because a pinned file is charged on every request you send. Re-pin as your session's focus moves instead of pinning everything.
+1. An attachment consumes window space on every turn. The 8 KiB file ceiling exists because a pinned file is charged on every request you send. Re-pin as your session's focus moves instead of pinning everything.
 2. Ids collide deliberately. Two attachments with equal ids are the same attachment, and the store keeps the newest you pinned, so namespace your ids by kind.
 3. Render must not mutate. It takes `&self` and runs inside the request build. Do IO in your host code, then pin the result.
 

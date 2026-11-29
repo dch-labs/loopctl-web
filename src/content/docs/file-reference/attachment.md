@@ -24,7 +24,7 @@ An attachment you pin never enters the machine-owned history. It renders into on
 
 Parts re-ride each request you send, fresh from the store, so an attachment you update, such as a checked-off todo, renders its latest state next turn. A deterministic render keeps your request prefix byte-stable for provider prompt caching.
 
-The cost flows through payload accounting. An attachment that eats the window defers the turn to compaction like a contributor. One larger than the provider serves at all is provider-dependent: the permissive serve, the rejecting die through the salvage retry.
+The cost flows through payload accounting. An attachment that fills much of the window defers the turn to compaction like a contributor. One larger than the provider serves at all is provider-dependent: the permissive ones serve, and the rejecting ones fail through the salvage retry.
 
 An empty store builds no message, so the requests you send stay byte-identical without attachments.
 

@@ -4,9 +4,9 @@ sidebar:
   order: 4
 ---
 
-Your loopctl library lives in `src/`, and the map below is a directory of it. Use it when you want to know which module owns a behavior before you read the code.
+The loopctl library lives in `src/`, and the map below is a directory of it. Use it when you want to know which module owns a behavior before you read the code.
 
-Each entry keeps two things: the module's job, and the deep-dive article that covers it. You can read the modules in any order you like.
+Each entry keeps two fields: the module's job, and the deep-dive article that covers it. You can read the modules in any order.
 
 A bracketed name such as `[feature: streaming]` means the module only exists when you enable that Cargo feature.
 
@@ -16,7 +16,7 @@ The companion crates are `derive`, `sqlite`, `hnsw`, `client`, `otel`, and `lang
 loopctl/
 ├── src/                    the library itself
 │   ├── lib.rs              crate root — module wiring, docs
-│   ├── engine/             THE agent loop (brain + hands)
+│   ├── engine/             the agent loop (core + driver)
 │   ├── api.rs              the ApiClient trait: "how to talk to a model"
 │   │                       probe.rs — model discovery, liveness, metadata types (0.5.0)
 │   ├── provider/           ready-made clients: OpenAI, Anthropic, Gemini, Bedrock...
@@ -30,7 +30,7 @@ loopctl/
 │   │                       fs.rs — Write/Edit/MultiEdit/FileViewer + FileSource (fs_tools)
 │   │                       search.rs — Glob/Grep/CodeSearch/Tree over a SearchSource (search_tools)
 │   │                       shell.rs — the Shell + Jobs tools over a ShellBackend (shell_tools)
-│   │                       think.rs — the planning scratchpad (builtin_tools)
+│   │                       think.rs — the model's planning tool (builtin_tools)
 │   ├── tool/registry.rs    ToolRegistry — name → tool lookup, mutable at runtime
 │   ├── tool/selector.rs     which tools each turn advertises (0.4.1)
 │   ├── tool/permission.rs  PermissionCheck + GateDecision (decisions as audit data)
@@ -99,10 +99,10 @@ loopctl/
 
 | File | What it is |
 |---|---|
-| `src/engine/core/machine.rs` | The **brain** (`LoopMachine`): holds the conversation, decides each step, serializable. |
+| `src/engine/core/machine.rs` | The **core** (`LoopMachine`): holds the conversation, decides each step, serializable. |
 | `src/engine/core/lifecycle.rs` | The `Loop` trait and the run records: `Run`, `Session`, `Turn`, `RunConfig`, `TurnMode`. |
 | `src/engine/core/outcome.rs` | Translates a finished run (`MachineOutcome`) into the error you see (`LoopError`). |
-| `src/engine/bare.rs` | The **hands** (`BareLoop`): the `run()` loop, the three handlers, `finalize()`. |
+| `src/engine/bare.rs` | The **driver** (`BareLoop`): the `run()` loop, the three handlers, `finalize()`. |
 | `src/engine/bare/llm_turn.rs` | How one model call is built and sent (streaming or not). |
 | `src/engine/bare/dispatch.rs` | How tool calls run — the full per-call pipeline, sequential or parallel. |
 | `src/engine/bare/compact.rs` | The driver side of a compaction pass. |
@@ -157,7 +157,7 @@ Deep dives: [run metrics](/telemetry/metrics/) · [the span tree](/telemetry/spa
 | `src/tool/builtin/fs.rs` | `WriteTool`/`EditTool`/`MultiEditTool`/`FileViewerTool` + `FileSource` [feature: fs_tools]. |
 | `src/tool/builtin/search.rs` | `Glob`/`Grep`/`CodeSearch`/`Tree` over a `SearchSource` [feature: search_tools]. |
 | `src/tool/builtin/shell.rs` | `Shell` + `Jobs` over a `ShellBackend` [feature: shell_tools]. |
-| `src/tool/builtin/think.rs` | `ThinkTool` — the planning scratchpad [feature: builtin_tools]. |
+| `src/tool/builtin/think.rs` | `ThinkTool` — the model's planning tool [feature: builtin_tools]. |
 | `src/tool/registry.rs` | `ToolRegistry` — where tools are registered and looked up, mutably since 0.4.1; plus `FnTool`. |
 | `src/tool/selector.rs` | The per-turn tool advertisement: `ToolSelector`, `KeywordSelector`, the async family (0.4.1). |
 | `src/tool/permission.rs` | `PermissionCheck` + `GateDecision` — the decision type and its audit record. |
@@ -165,7 +165,7 @@ Deep dives: [run metrics](/telemetry/metrics/) · [the span tree](/telemetry/spa
 | `src/tool/health.rs` | Per-tool failure counting and circuit breakers [feature: tool_health]. |
 | `src/tool/shield.rs` | `ToolSafetyShield` and `UnixShield` — risk scoring of dangerous commands [feature: tool_shield]. |
 | `src/middleware.rs` | The middleware pipeline: layers around every tool call. |
-| `src/middleware/timeout.rs` | Kill a tool call that takes too long. |
+| `src/middleware/timeout.rs` | Stop a tool call that takes too long. |
 | `src/middleware/permission.rs` | Deny / ask / modify calls via your own policy function. |
 | `src/middleware/output_limit.rs` | Cap tool output size. |
 | `src/middleware/unknown_tool.rs` | Add "Did you mean...?" suggestions for unknown tool names. |
@@ -217,7 +217,7 @@ Deep dives: [loop detection](/safety/loop-detection/) · [fallback](/safety/fall
 | `src/config.rs` | `SessionConfig`: system prompt, context window, compaction knobs. |
 | `src/error.rs` | `LoopError` — one enum for every failure, with "is it worth retrying?" answers. |
 | `src/capabilities.rs` | Small traits asking "does this bundle have X?" |
-| `src/contributor.rs` | Inject a message (e.g. a goal reminder) before each turn. |
+| `src/contributor.rs` | Inject a message (such as a goal reminder) before each turn. |
 | `src/attachment.rs` | Pinned per-turn context (file / memory / todo) that compaction cannot touch (0.4.1). |
 | `src/compact.rs` | `ContextManager`, compactors, token counting — the whole shrink-the-conversation subsystem. |
 | `src/structured.rs` | Get parsed JSON answers out of the model. |
@@ -233,14 +233,14 @@ Deep dives: [messages](/core-data/messages/) · [errors](/core-data/errors/) · 
 |---|---|
 | `crates/derive/` | The `loopctl-derive` crate: `#[derive(Tool)]` writes the Tool impl for you. |
 | `crates/sqlite/` | The `loopctl-sqlite` crate: a durable SQLite-backed memory store (bundled rusqlite, WAL). |
-| `crates/hnsw/` | The `loopctl-hnsw` crate: an HNSW `VectorIndex` — approximate nearest-neighbour search at scale. |
+| `crates/hnsw/` | The `loopctl-hnsw` crate: an HNSW `VectorIndex` — approximate nearest-neighbor search at scale. |
 | `crates/client/` | The `loopctl-client` crate: the family's shared daemon client (UDS REST + SSE, one interface for in-process and daemon modes). |
 | `crates/vector/` | The `loopctl-vector` crate (side workspace): external vector stores — Qdrant and pgvector backends for `VectorIndex`. |
 | `crates/otel/` | The `loopctl-otel` crate: OTLP export for the engine's spans and metrics (0.5.0). |
 | `crates/langfuse/` | The `loopctl-langfuse` crate: runs as Langfuse traces, observations, and scores (0.5.0). |
 | `examples/` | Thirteen runnable examples, from hello-world to telemetry. |
-| `tests/` | Integration tests — good reading for "how is X supposed to behave?" — plus the `cassettes/` corpus, the conformance battery, and `golden/` request bytes. |
-| `Makefile` | `make ci`, `make test`, `make lint`, `make conformance`, `make e2e` and friends. |
-| `TESTING.md` | The project's testing philosophy. Written for contributors, useful to read anyway. |
+| `tests/` | Integration tests that show how each subsystem is meant to behave, plus the `cassettes/` corpus, the conformance battery, and `golden/` request bytes. |
+| `Makefile` | `make ci`, `make test`, `make lint`, `make conformance`, `make e2e`, and related targets. |
+| `TESTING.md` | The project's testing philosophy. Written for contributors, and useful to any reader. |
 
 Deep dives: [derive macro](/integration/derive-macro/) · [MCP](/integration/mcp/) · [testing](/integration/testing/) · [loopctl-client](/integration/loopctl-client/) · [file-by-file reference](/file-reference/)

@@ -117,14 +117,14 @@ Every failure is a normal compile error at the offending span, and never a panic
 
 - A struct with no description and no doc comment.
 - Generics, with a note to implement it manually.
-- Tuple structs, unit structs, and enums, with a note that only structs with named fields
+- Tuple structs, unit structs, and enums, and states that only structs with named fields
   are supported.
 - `skip` on a field without `Option` or a serde default.
 - `default` on a non-`Option` field without a serde default.
 - A `#[tool(name)]` that disagrees with serde's rename.
 - Unknown attribute keys, where the error lists what is accepted.
 
-## Under the hood
+## How the macro works
 
 Two details are worth knowing:
 
@@ -146,5 +146,5 @@ Two details are worth knowing:
 ## Related pages
 
 - [Tools](/core-data/tools/) covers what the macro generates.
-- [Presets](/integration/presets/) pairs the Constrained profile beautifully with derived
+- [Presets](/integration/presets/) pairs the Constrained profile with derived
   tools.

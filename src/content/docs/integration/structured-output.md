@@ -51,11 +51,11 @@ let result: Classification = loopctl::structured::request_structured(
 ).await?;
 ```
 
-Here is what happens under the hood. Your type's `ResponseFormat` is set, one non-streaming request goes out, the JSON is extracted, and `from_value` runs.
+Here is what happens. Your type's `ResponseFormat` is set, one non-streaming request goes out, the JSON is extracted, and `from_value` runs.
 
 That extraction, in `extract_structured`, prefers a tool-call payload if one is present. Otherwise it parses your text leniently and takes the outermost balanced `{...}` or `[...]` it finds inside prose or markdown fences.
 
-There is no retry on parse failure, so a malformed answer surfaces as `StructuredError::Deserialize`. Retrying with clearer instructions is your call.
+There is no retry on parse failure, so a malformed answer surfaces as `StructuredError::Deserialize`. Retrying with clearer instructions is your decision.
 
 ## Providers without native support: request_structured_prompted
 
@@ -88,7 +88,7 @@ let result: Classification = loopctl::structured::request_structured_prompted(
 ).await?;
 ```
 
-As a rule of thumb, prefer `request_structured` on providers with native support, and reach for the prompted variant when your model cannot honor `response_format`. Both extract through the same scanner, so switching later is mechanical.
+Prefer `request_structured` on providers with native support, and use the prompted variant when your model cannot honor `response_format`. Both extract through the same scanner, so switching later is mechanical.
 
 ## Inside the agent loop: set_request_options
 
@@ -108,11 +108,11 @@ Now every model request carries your format. Here is what happens per provider:
 
 One universal rule: a response format suppresses `tools` for that request, because the format occupies the same slot. A turn under a format is a Q&A turn rather than a tool-using turn.
 
-Since 0.4.0 the engine's estimate is honest about that. The suppressed tool schemas are no longer reserved.
+Since 0.4.0 the engine's estimate accounts for that. The suppressed tool schemas are no longer reserved.
 
 OpenAI and Gemini drop `tools` outright, while Anthropic swaps in one synthesized forced tool that is uncounted, which is a bounded under-reserve.
 
-## Thinking effort: how hard the model thinks
+## Thinking effort
 
 Reasoning models take a budget knob. Set `RequestOptions::effort(ThinkingEffort::…)` to `None`, `Minimal`, `Low`, `Medium`, `High`, `Xhigh`, or `Max`, and the three built-in clients can pin a default for every request through `thinking_effort(...)` on their builders.
 
@@ -197,9 +197,9 @@ scan(text), tracking: start position, brace depth, bracket depth,
                                        (a later well-formed value can still win)
 ```
 
-The "outermost candidate that parses" rule is what survives messy output such as markdown fences, a prose prefix, or an array of objects. The first complete, parseable value found is your answer.
+The "outermost candidate that parses" rule is what survives irregular output such as markdown fences, a prose prefix, or an array of objects. The first complete, parseable value found is your answer.
 
-A balanced-but-invalid candidate like `{"a": }` is abandoned rather than fatal, so garbage before your real payload does not sink the extraction.
+A balanced-but-invalid candidate like `{"a": }` is abandoned rather than fatal, so invalid text before your real payload does not fail the extraction.
 
 ## Rejections, not silent downgrades
 
@@ -217,9 +217,9 @@ Three cases fail loudly before any bytes hit your network:
 
 1. `request_structured` has no parse-failure retry, and your model will occasionally wrap
   JSON in prose on weak models. The lenient extractor handles the common cases, but plan a
-  retry loop for flaky models.
+  retry loop for unreliable models.
 
-2. Schema quality is on you. The framework does not validate hand-written schemas except
+2. Schema quality is your responsibility. The framework does not validate hand-written schemas except
   when you serve MCP tools, so test them.
 
 3. `with_model("")` is ignored, since empty or whitespace model overrides never apply.

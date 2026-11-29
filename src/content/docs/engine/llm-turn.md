@@ -6,7 +6,7 @@ sidebar:
 
 Every model call in your engine funnels through one small module: `src/engine/bare/llm_turn.rs`.
 
-This page follows a single turn from "the brain said `CallLLM`" to "the brain received the reply". It is your source of truth for anything about request construction.
+This page follows a single turn from "the core issued `CallLLM`" to "the core received the reply". It is your source of truth for anything about request construction.
 
 ## Building the request
 
@@ -32,7 +32,7 @@ Both apply to your streaming and non-streaming paths alike.
 
 ### Counting the context
 
-Before each call, your driver measures the payload the provider would actually receive:
+Before each call, your driver measures the payload the provider would receive:
 
 ```text
 context estimate = tokens(history + pending)      // the conversation
@@ -43,7 +43,7 @@ context estimate = tokens(history + pending)      // the conversation
 
 That estimate feeds `machine.set_context_tokens(...)`, and it is the number your compaction trigger compares against the window.
 
-Since 0.4.0 the counting is honest about what the wire suppresses: a turn running under a `response_format` no longer reserves the tool schemas its request drops.
+Since 0.4.0 the counting accounts for what the wire suppresses: a turn running under a `response_format` no longer reserves the tool schemas its request drops.
 
 Since 0.4.1 the schema set itself is the selection. `turn_tool_schemas` consults your configured [tool selector](/core-data/tool-selection/), sync or async, exactly once per turn ahead of the payload estimate, so the request you send and the estimate share one selection. A `response_format` turn still suppresses the schemas entirely.
 
@@ -88,7 +88,7 @@ biased select! {
 }                                                                             resolves
 ```
 
-That `pending()` trick is how "no timeout" is expressed inside a `select!` without special-casing the whole shape, since an arm that can never win is a disabled arm.
+That `pending()` construction is how "no timeout" is expressed inside a `select!` without special-casing the whole shape, since an arm that can never win is a disabled arm.
 
 Note what this path does **not** have: retries.
 
@@ -98,7 +98,7 @@ The handler's rescue request is the one unstreamed call that gets careful treatm
 
 ### The streaming path
 
-Your turn is driven through `StreamHandler::stream_turn` ([full story](/core-data/stream-events/)):
+Your turn is driven through `StreamHandler::stream_turn` ([details](/core-data/stream-events/)):
 
 - Every accepted event goes to three places: your observers (`on_text_delta` and `on_thinking_delta`), your `text_streamer` callback if set, and the engine's own `StreamAccumulator`.
 
@@ -108,7 +108,7 @@ Your turn is driven through `StreamHandler::stream_turn` ([full story](/core-dat
 
 - The stop reason comes from the final `MessageDelta`, and usage comes with it or from the accumulator.
 
-Hint: the turn timeout is shared across both paths. With streaming it is the handler's `total_stream_timeout` (default 5 min), and without the `streaming` feature it is a fixed 5 minutes.
+The turn timeout is shared across both paths. With streaming it is the handler's `total_stream_timeout` (default 5 min), and without the `streaming` feature it is a fixed 5 minutes.
 
 ### Event routing, exactly
 
@@ -123,7 +123,7 @@ Every accepted event goes somewhere specific, and this table is your whole routi
 | `MessageStart`, `PartStart`, `PartStop` | the accumulator | lane bookkeeping |
 | `Ping` | nobody | a no-op |
 
-Two defaults protect your turn when providers are sparse. If no stop reason ever arrives, the turn keeps `EndTurn`, the benign assumption.
+Two defaults protect the turn when providers send sparse data. If no stop reason ever arrives, the turn keeps `EndTurn`, the benign assumption.
 
 Only `ToolCall` continues your agent loop, while `MaxTokens` and `StopSequence` end it with whatever text accumulated.
 
@@ -133,17 +133,17 @@ Only `ToolCall` continues your agent loop, while `MaxTokens` and `StopSequence` 
 
 1. `fallback().record_success()`, which during a recovery probe is one of the two successes that close the breaker and route back to your primary.
 
-2. `on_stream_success` fires, carrying the model that actually served your turn, not the configured one.
+2. `on_stream_success` fires, carrying the model that served your turn, not the configured one.
 
 `record_turn_failure(turn, error)`, in strict order:
 
-1. `Cancelled`? Then short-circuit with the breaker untouched and no event, because a user stop is not a model failure.
+1. If the outcome is `Cancelled`, short-circuit with the breaker untouched and no event, because a user stop is not a model failure.
 
 2. Classify: `RateLimitEscalation` becomes `FailureKind::RateLimit`, and everything else becomes `Transient`.
 
 3. `record_failure`, where your 3rd consecutive one trips the breaker and fires `on_fallback(from → to)`.
 
-4. Already in `Fallback` with the active backup also failing this turn? Then `mark_fallback_failed(active)`, so that chain entry burns one of its two strikes and routing advances next turn.
+4. If the active backup also fails this turn while the run is in `Fallback`, call `mark_fallback_failed(active)`. That chain entry then uses one of its two strikes, and routing advances next turn.
 
 5. `on_stream_failure` fires, always except on cancel, and the original error returns to your caller unchanged.
 
@@ -157,7 +157,7 @@ When the serving model changes between turns, `note_routed_model` fires `on_mode
 
 Two small functions with outsized importance (they live in `emission.rs`):
 
-**`record_turn_success(turn, usage)`** tells your fallback breaker "one success", which may close a recovery probe and route back to the primary model. Then it fires `on_stream_success` with the model that actually served the turn.
+**`record_turn_success(turn, usage)`** tells your fallback breaker "one success", which may close a recovery probe and route back to the primary model. Then it fires `on_stream_success` with the model that served the turn.
 
 **`record_turn_failure(turn, error)`** works in this order:
 
@@ -171,9 +171,9 @@ Two small functions with outsized importance (they live in `emission.rs`):
 
 - `on_stream_failure` always fires except on cancel, and the original error returns to your caller.
 
-These few lines are the entire glue between your LLM turn and the [model fallback system](/safety/fallback/).
+These few lines are the entire connection between your LLM turn and the [model fallback system](/safety/fallback/).
 
-## The turn's paper trail
+## The turn record
 
 Every served turn appends a `Turn` to your current `Run` in `session.runs`, the audit trail:
 
@@ -192,9 +192,9 @@ Turn {
 
 This trail is **never touched by compaction**. Even after the conversation is rewritten into a summary, your `session.runs` still holds every turn's original input and output.
 
-One nuance: a turn that runs after a compaction records the post-compaction summarized text as its context, so your trail shows what each turn actually saw, which is internally consistent.
+One nuance: a turn that runs after a compaction records the post-compaction summarized text as its context, so your trail shows what each turn saw, which is internally consistent.
 
-## Gotchas collected here
+## Gotchas
 
 1. **Transients are ephemeral by design.** Contributor and memory messages are re-emitted fresh each turn and never persisted. Stop returning them and they vanish from your conversation, with nothing to clean up.
 

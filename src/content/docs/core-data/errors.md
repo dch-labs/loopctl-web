@@ -19,7 +19,7 @@ if err.is_recoverable() {
 }
 ```
 
-Call `is_cancelled()` before you log anything, because a clean stop is not an error worth an alert. Call `is_recoverable()` when you decide whether to retry, pause, or give up.
+Call `is_cancelled()` before you log anything, because a clean stop is not an error worth an alert. Call `is_recoverable()` when you decide whether to retry, pause, or stop.
 
 ## Every variant
 
@@ -33,25 +33,25 @@ Call `is_cancelled()` before you log anything, because a clean stop is not an er
 | `MaxTurnsExceeded` | `max` | The run hit `RunConfig::max_turns`, default 200. Raise the limit or simplify the task. | config |
 | `ContextExceeded` | `used`, `limit` | The conversation outgrew the context window and compaction could not shrink it. `limit` is either the window or the pre-compaction size, so read [compaction](/engine/compaction/) before you trust the number. A provider rejection reporting an oversized prompt now gets one compact-and-retry first, the [overflow salvage](/engine/context-accounting/) path. This error means the rejection repeated. | yes |
 | `CompactionFailed` | `used`, `limit` | A compaction pass errored outright. This is a compactor failure, not a shrink to nothing. The payload is payload-comparable to `ContextExceeded` for utilization reporting. | yes |
-| `CompactionStalled` | `used`, `limit` | The no-progress guard fired. The pass completed but shaved nothing, so `used >= limit` where `limit` is the pre-pass size. The run ends instead of ping-ponging between Compact and CallLLM. One carve-out: a threshold-triggered pass that declines while the payload still fits the window defers instead of killing the run. | no |
+| `CompactionStalled` | `used`, `limit` | The no-progress guard fired. The pass completed but shaved nothing, so `used >= limit` where `limit` is the pre-pass size. The run ends instead of ping-ponging between Compact and CallLLM. One carve-out: a threshold-triggered pass that declines while the payload still fits the window defers instead of ending the run. | no |
 | `BudgetExhausted` | `dimension`, `spent`, `limit` | The [budget gate](/safety/budget-gate/)'s hard line. The next request was refused before it was sent, so nothing is recoverable within the run. | no |
 | `LockPoisoned` | `what` | A mutex was poisoned by a panic. Labels you can see: `"fallback"`, `"convergence_detector"`, `"detection_stats"`, `"rate_limit_bucket"`. Restart the subsystem or the session. | no |
 | `PhaseFailed` | `phase`, `message` | A named pipeline phase failed. The phase is one of `"pre_process"`, `"reflection"`, `"post_process"`. | depends |
 | `Memory` | message | A memory backend failed, in storage or serialization. | depends |
 | `Reflection` | message | The failure-analysis cycle itself errored. | yes |
 | `Cancelled` | none | The cancel signal fired. This is a clean stop rather than a failure, and partial results may exist. Check with `is_cancelled()`. | n/a |
-| `LoopDetected` | `message` | The same tool operation repeated past the stop threshold, default 10. You want this error, because it saves your token budget from a stuck agent. | no |
+| `LoopDetected` | `message` | The same tool operation repeated past the stop threshold, default 10. This error protects your token budget from a stuck agent. | no |
 | `UserInputRequired` | `message` | Convergence detection fired with action `AskUser`. The agent thinks it needs a human. Ask the user, then run again. | human |
 | `ToolLimitReached` | `message` | A session or turn tool-call cap was hit. | config |
 | `ToolRecoveryExhausted` | `tool`, `attempts` | A failing tool kept being retried past the hard ceiling, `MAX_RECOVERY_ATTEMPTS = 5`. `attempts` counts total calls, so 6 means the original plus 5 retries. Subtract 1 when you report a retry count. | no |
 | `StreamError` | message | A streaming reply failed mid-stream. The last complete message survives. | yes |
 | `Config` | message | Invalid configuration at startup: zero max turns, empty model name. Fix it before the run starts. | no |
-| `Internal` | message | The catch-all. If you see it, something deserves a bug report. | none |
+| `Internal` | message | The catch-all. If you see it, file a bug report. | none |
 | `RateLimitEscalation` | `attempts`, `retry_after` | The stream handler honored the provider's throttling up to its ceiling and gave up on this model. The engine feeds this into the model breaker, so later turns can route to a fallback. | yes |
 
 ## Building a ToolNotFound
 
-Hand this constructor the names you have, and it truncates the list for you:
+Give this constructor the names you have, and it truncates the list for you:
 
 ```rust
 // Build a ToolNotFound with a nicely-truncated "available" list
@@ -65,7 +65,7 @@ The `available` list shows at most 10 names, then `"... (and N more)"`.
 
 This part is background, and you rarely touch it. When a panic happens while a mutex is held, that mutex becomes poisoned, and loopctl splits the handling in two:
 
-- Simple data, such as strings, lists, and maps: the lock is force-recovered with `recover_guard`. The data operations are individually safe, so the show goes on.
+- Simple data, such as strings, lists, and maps: the lock is force-recovered with `recover_guard`. The data operations are individually safe, so they continue.
 - State machines, such as fallback, detection, and rate limiting: poison becomes `LockPoisoned`. Half-updated multi-field state must not be trusted.
 
 That split is why the engine keeps going after a detection lock poisons, because detection is advisory and turns itself off for the session. A fallback poison surfaces as a real error instead.
@@ -87,7 +87,7 @@ Read the order. `Cancelled` gets its own arm before the catch-all, so a user sto
 
 `Run::stop_reason` records the ending for the audit trail. After a run, `agent.session().current_run()` carries `stop_reason: Option<LoopError>`, and `None` means it completed normally.
 
-A run that dies mid-overflow carries its `unfinished_input` through `RunEndContext`, so your host can offer one-click resubmission. Two fields are skipped by serde, `start` and `end`, because timestamps are process-local. Everything durable still serializes.
+A run that fails mid-overflow carries its `unfinished_input` through `RunEndContext`, so your host can offer one-click resubmission. Two fields are skipped by serde, `start` and `end`, because timestamps are process-local. Everything durable still serializes.
 
 ## Related pages
 

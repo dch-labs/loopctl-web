@@ -10,7 +10,7 @@ Your `Tool` trait requires `name`, `description`, `schema`, and `call`.
 
 Provided methods are `is_concurrency_safe` at false, `is_safe_for_concurrent_execution(input)`, `resource_key` at None, `is_read_only` at false, and `system_prompt` at None.
 
-`descriptor_digest()` is new in 0.4.0: a 16-hex FNV-1a-64 over canonical `{name, description, schema}`, which is the grant store's rug-pull pin.
+`descriptor_digest()` is new in 0.4.0: a 16-hex FNV-1a-64 over canonical `{name, description, schema}`, which is the grant store's changed-tool pin.
 
 `records_trajectory()` defaults to true, and you set it false when a tool must not become memory, as `SearchMemoriesTool` does.
 

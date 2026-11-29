@@ -16,7 +16,7 @@ A non-finite `relevance` is refused before anything is written. Serialized, it w
 
 `retrieve` ranks through the shared `score_entry` scorer, so your results, ordering, and tie-breaking are identical to `InMemoryStore`.
 
-A query that actually matched stamps the entry's access, which the next consolidation folds in, and baseline-only returns are never stamped.
+A query that matched stamps the entry's access, which the next consolidation folds in, and baseline-only returns are never stamped.
 
 `consolidate` and `flush` rewrite your whole file atomically and durably. They write an exclusively-created, unpredictably-named temp file, so a planted symlink at a predictable temp name cannot redirect the rewrite, and then rename over the target.
 

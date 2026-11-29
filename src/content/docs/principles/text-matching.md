@@ -8,9 +8,9 @@ Several places in your agent must ask a fuzzy question: "did the model mean `rea
 
 Or: "which of my memory entries have anything to do with this query?" There is no language model available to answer.
 
-Your engine is made of the model's plumbing, and these questions must be answered instantly, offline, on every call.
+Your engine is the infrastructure around the model, and these questions must be answered instantly, offline, on every call.
 
-The answer is a family of character-and-word tricks: similarity measures that understand nothing about meaning but are fast, dependency-free, and wrong in known, bounded ways.
+The answer is a family of character-and-word techniques: similarity measures that understand nothing about meaning but are fast, dependency-free, and wrong in known, bounded ways.
 
 loopctl uses three of them for you, plus Jaccard, which is covered with [convergence detection](/principles/measuring-repetition/).
 
@@ -48,7 +48,7 @@ vs "write_file":  LCS = 7 ("r_e_file"), prefix = 0 → 0.70   (also above
                   threshold, but 0.98 wins — best match is suggested)
 ```
 
-Your middleware suggests the best-scoring registered name, but only above a threshold, default **0.4**. Below it, silence beats a nonsense suggestion for you.
+Your middleware suggests the best-scoring registered name, but only above a threshold, default **0.4**. Below it, silence is better than a nonsense suggestion.
 
 ### How LCS is computed
 
@@ -141,19 +141,19 @@ retrieve(query, limit):
   4. sort by score, descending; take the first `limit`
 ```
 
-The substring detail in step 3 is doing quiet work for you: `"deploy"` matches `"deploys"`, `"deployed"` and `"deployment"`.
+The substring detail in step 3 carries weight: `"deploy"` matches `"deploys"`, `"deployed"` and `"deployment"`.
 
-That is word stemming for free, at the cost of also matching `"deployed"` inside unrelated words.
+That provides word stemming at no cost, at the price of also matching `"deployed"` inside unrelated words.
 
-The snapshot discipline in step 2 is the whole cheap-store trick: scoring a large snapshot costs your writers nothing, so your retrieve stays lock-friendly however slow the scoring grows.
+The snapshot discipline in step 2 is what keeps the store cheap: scoring a large snapshot costs your writers nothing, so your retrieve stays lock-friendly however slow the scoring grows.
 
 Two limits in your built-in store are there on purpose. Matching is transparent word overlap and never semantic, and popularity and forgetting live outside your scorer.
 
-A retrieval of yours that actually matched records an access stamp, and the consolidation pass (0.3.2: decay, merge, prune) folds those stamps into `access_count`.
+A retrieval of yours that matched records an access stamp, and the consolidation pass (0.3.2: decay, merge, prune) folds those stamps into `access_count`.
 
 It also decays relevance by category, so being retrieved rewards an entry. The matching itself stays word counting, small enough for you to verify by reading.
 
-Notice what the example exposes: the tag bonus and high relevance let a less relevant entry win. That is the honest character of word counting.
+Notice what the example exposes: the tag bonus and high relevance let a less relevant entry win. That is the known character of word counting.
 
 It measures overlap, not meaning, and the weights are where you tune what "relevant" means.
 
@@ -165,7 +165,7 @@ When overlap is not enough for you, the store is a trait. A vector database with
 
 ## 3. Balanced-brace scanning
 
-Your models asked for JSON sometimes answer with the JSON embedded in chit-chat: `Sure! {"answer": 42} hope that helps`.
+Your models asked for JSON sometimes answer with the JSON embedded in conversational text: `Sure! {"answer": 42} hope that helps`.
 
 Your lenient structured-output extractor ([structured output](/integration/structured-output/)) recovers it by scanning the text for a `{...}` block whose braces balance.
 
@@ -202,6 +202,6 @@ For the questions where that is not enough for you, the trait boundaries (memory
 
 - [Middleware](/safety/middleware/): where your suggestion layer sits.
 
-- [Windows, averages, and similarity](/principles/measuring-repetition/): Jaccard's full story.
+- [Windows, averages, and similarity](/principles/measuring-repetition/): Jaccard, in full.
 
 - [Structured output](/integration/structured-output/): the strict paths around your brace scanner.

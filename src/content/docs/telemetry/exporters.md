@@ -47,7 +47,7 @@ Cloud and self-hosted differ only by `host`. The ingestion endpoint is the legac
 
 ## Picking between them
 
-Use `loopctl-otel` when your stack already speaks OTLP or you want raw traces next to your other services. Use `loopctl-langfuse` when your team lives in Langfuse and wants runs as traces with scores, prompt analytics included.
+Use `loopctl-otel` when your stack already speaks OTLP or you want raw traces next to your other services. Use `loopctl-langfuse` when your team works in Langfuse and wants runs as traces with scores, prompt analytics included.
 
 Both read the same emissions, so you can run both at once over one subscriber if you need to.
 

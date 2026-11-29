@@ -13,7 +13,7 @@ These two directories are executable knowledge. The examples show you how, and t
 | `derived-tool-cli` | derive, testing | `#[derive(Tool)]` side-by-side with the manual version |
 | `repl-cli` | testing | An interactive loop with a fresh loop per line and an abortable Ctrl-C task |
 | `chat` | testing, providers | A real-provider REPL with an env-selected provider, observers, three FnTools, streaming versus not through `NO_STREAM=1`, and token totals |
-| `vector-index-demo` | vector_index | The embedding and nearest-neighbour layer with the hashing embedder |
+| `vector-index-demo` | vector_index | The embedding and nearest-neighbor layer with the hashing embedder |
 | `vector-memory-cli` | vector_memory | The semantic memory store end-to-end |
 | `file-memory-cli` | file_memory | `FileMemoryStore`, which is learned memory that survives a restart |
 | `mcp-adapter` | mcp | Importing an in-process MCP server's tools and calling them |
@@ -26,7 +26,7 @@ The `crates/sqlite/` companion crate adds `sqlite-memory-cli`, which you run wit
 
 ## Integration tests, each pinning a subsystem contract
 
-Compaction honesty is pinned by `compaction_noop` and `compaction_pairs`, and false positives by `detection_false_positives`, which holds the 11 patterns that must not flag.
+Compaction accuracy is pinned by `compaction_noop` and `compaction_pairs`, and false positives by `detection_false_positives`, which holds the 11 patterns that must not flag.
 
 `fallback_switch` covers routing, and `memoize_tool_call_id` covers id stamping. `redacting_middleware` covers scrubbing, and `provider_error_path` and `provider_survival` cover fail-fast versus retry.
 
@@ -46,7 +46,7 @@ Since 0.4.0 the corpus also carries the harness suites. Cassette replay lives in
 
 The rest pin their own surfaces. You get `metrics`, `metrics_observer`, and `metrics_layer_e2e` for the collectors, `provider_forensics` and `provider_probes` for capture and probes, `low_water_events` for the quota warning, and `run_followup_hook` for the hook follow-up.
 
-`doctest_census` keeps the doctest count honest for you.
+`doctest_census` keeps the doctest count accurate for you.
 
 The release also added a wave of subsystem suites. These are `gate_decisions`, `external_approver`, `budget_gate`, `search_tools`, `shell_tools`, and `fs_tools`.
 

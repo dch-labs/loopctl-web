@@ -4,21 +4,21 @@ sidebar:
   order: 10
 ---
 
-You are watching a live transcript. The agent is about to read a generated file, or restart the service you are logged into. You know something the model does not.
+You are watching a live transcript, and you know something the model does not. The file it is about to read is generated, or the service it is about to restart is the one you are logged into.
 
-**Steering** is the seam that lets you say it. You hold a cloneable handle from outside the loop, and the loop drains your guidance at the next turn boundary into committed history. Added in 0.4.1. Source: `src/engine/bare/steering.rs`.
+**Steering** is the seam that carries your message. You hold a cloneable handle from outside the loop, and the loop drains your guidance at the next turn boundary into committed history. Added in 0.4.1. Source: `src/engine/bare/steering.rs`.
 
 ## The handle
 
 `BareLoop::steering()` hands you an `Arc<Steering>`, shared the way the [cancel signal](/engine/cancellation/) is shared. The task driving a session lives inside `run()`'s borrow. You call a steering seam from outside the loop, never on it.
 
 ```rust
-let steering = agent.steering();          // clone me into your UI task
+let steering = agent.steering();          // clone into your UI task
 let accepted = steering.push(Message::user(
     "src/generated.rs is generated. Do not edit it."));
 ```
 
-`push` returns `false` when no run is in flight. Acceptance and the in-flight check share one lock, so an idle push is refused atomically and your message stays yours.
+`push` returns `false` when no run is in flight. Acceptance and the in-flight check share one lock, so an idle push is refused atomically and your message is not stored.
 
 ## Boundary, not interruption
 
@@ -28,11 +28,11 @@ The conversation the user reads is the one the model continues. The loop drains 
 
 That is the property the [contributor](/extensions/contributors/) path deliberately cannot offer. A contributor's message rides one request and never persists.
 
-## Leftovers belong to you
+## Leftover guidance
 
 Guidance the run never reached stays in the slot, in order. Collect it with `take_leftovers()`, or drop it with `clear()`.
 
-The next run does not deliver it. A run that starts seals the pocket, because advice about a turn that no longer stands is not advice. Suppose the user cancelled and edited their prompt between runs. The sealed guidance describes a conversation that is gone.
+The next run does not deliver it. A run that starts seals the pocket, because advice about a turn that no longer stands is stale. Suppose the user cancelled and edited their prompt between runs. The sealed guidance describes a conversation that is gone.
 
 | Method | Reads | Steals live guidance? |
 |---|---|---|
@@ -44,13 +44,13 @@ Call `take_all()` only at shutdown.
 
 ## What a drain invalidates
 
-A drain that takes anything drops the stashed prepared turn and the usage anchor, exactly as a [rewind](/engine/history-rewind/) does. A gated selector proves the point: a push landing in the turn-0 preparation window forces the stash to rebuild with the guidance in view, and the first request carries it.
+A drain that takes anything drops the stashed prepared turn and the usage anchor, exactly as a [rewind](/engine/history-rewind/) does. A gated selector demonstrates it: a push landing in the turn-0 preparation window forces the stash to rebuild with the guidance in view, and the first request carries it.
 
 The drain also sits ahead of the pre-request re-measure, so a large push moves the machine's context figure before the next threshold decision.
 
 ## The slot closes with the run
 
-The run's future owns the slot's lifecycle. Drop the task, through abort, timeout, or `select!`, and a close guard seals the slot. A stray handle cannot push into a dead run. `finalize` closes it too, and the two compose.
+The run's future owns the slot's lifecycle. Drop the task, through abort, timeout, or `select!`, and a close guard seals the slot. A stray handle cannot push into a run that has ended. `finalize` closes it too, and the two compose.
 
 ## Gotchas
 

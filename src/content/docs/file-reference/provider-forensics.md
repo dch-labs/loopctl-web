@@ -6,11 +6,11 @@ This file captures wire forensics: request ids and rate-limit headers pulled fro
 
 ## Key items
 
-`REQUEST_ID_HEADERS` is the ordered id list: `x-amzn-requestid`, `x-request-id`, `openai-request-id`, `apiproxy-id`, `cf-ray`, and friends. The first present wins, and you read it verbatim.
+`REQUEST_ID_HEADERS` is the ordered id list: `x-amzn-requestid`, `x-request-id`, `openai-request-id`, `apiproxy-id`, `cf-ray`, and related headers. The first present wins, and you read it verbatim.
 
 `RATE_LIMIT_LIMIT_HEADERS`, `RATE_LIMIT_REMAINING_HEADERS`, and `RATE_LIMIT_RESET_HEADERS` cover both the `x-ratelimit-*` and `rate-limit-*` spellings.
 
-Capture helpers bound values at `MAX_REQUEST_ID_CHARS` and `MAX_RATE_LIMIT_VALUE_CHARS`, on char boundaries, so a hostile header cannot balloon your memory or split a code point.
+Capture helpers bound values at `MAX_REQUEST_ID_CHARS` and `MAX_RATE_LIMIT_VALUE_CHARS`, on char boundaries, so a hostile header cannot grow your memory usage without bound or split a code point.
 
 ## Behavior notes
 

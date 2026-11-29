@@ -71,14 +71,14 @@ Three rules separate a working client from one that corrupts runs:
 | Tool constraint | Strict tool schemas. |
 | Thinking effort | `ThinkingEffort`: none, minimal, low, medium, high, xhigh, max. See [structured output](/integration/structured-output/). |
 
-If your client cannot honor one of these, say so loudly. The default `*_with_options` implementations reject the request with an `ApiError` rather than silently dropping the option.
+If your client cannot honor one of these, fail the request. The default `*_with_options` implementations reject it with an `ApiError` rather than silently dropping the option.
 
-A silently ignored model override would send your request to the wrong model, which is the worst kind of success. Override these methods only to actually support the option.
+A silently ignored model override would send your request to the wrong model while reporting success. Override these methods only when you support the option.
 
 Two capability probes matter for [default wiring](/integration/presets/):
 
 - `supports_tool_constraints()` defaults to `false`, and it answers one question: do you enforce strict tool schemas? Default construction installs the strict tool-call constraint only when this returns `true`.
-- `model_context_window()` defaults to `None`, and it asks the provider how many tokens it actually accepts. The shipped OpenAI-compatible client answers from llama.cpp's `/props` divided by `total_slots`, because a `--parallel` server splits its KV budget. It also reads Ollama's `/api/show`. Hosted APIs disclose nothing and keep `None`.
+- `model_context_window()` defaults to `None`, and it asks the provider how many tokens it accepts. The shipped OpenAI-compatible client answers from llama.cpp's `/props` divided by `total_slots`, because a `--parallel` server splits its KV budget. It also reads Ollama's `/api/show`. Hosted APIs disclose nothing and keep `None`.
 
 A `None` never errors your run, because the declared `SessionConfig::context_window` stands. The engine resolves the denominator once at run start and freezes it for the run's life. Probe beats declaration, with one exception: a declared `0` is the documented opt-out and wins over any disclosure. See [context accounting](/engine/context-accounting/).
 
@@ -103,14 +103,14 @@ The shapes matter less than the three questions every error can answer:
 
 | Question | Method | True for |
 |---|---|---|
-| Worth retrying? | `is_retryable()` | rate limits, timeouts, 5xx server errors, connection errors. False for auth failures and other 4xx, so you fail fast and do not burn retries on a bad key. |
+| Worth retrying? | `is_retryable()` | rate limits, timeouts, 5xx server errors, connection errors. False for auth failures and other 4xx, so you fail fast and do not spend retries on a bad key. |
 | Are we being throttled? | `is_rate_limited()` | 429/503/529 in any shape, and messages mentioning "rate limit" |
 | Is the request too big for the window? | `is_context_overflow()` | messages mentioning "context", "too many tokens", "exceeds maximum", "max tokens" |
 | What status did the wire answer? | `http_status()` | The typed status when the endpoint answered, `None` when it never did (0.5.0) |
 
 Each error also carries a stable numeric `ErrorCode`, such as 1002 for rate-limited and 1101 for auth failed. Use those codes in your logs and dashboards instead of matching on message text.
 
-`RateLimit.retry_after` is the provider's parsed "wait this long" hint from the `Retry-After` header, so nothing downstream has to re-parse it. The parser behind it, `api::error::parse_retry_after`, is public since 0.5.0: it reads RFC 9110 delta-seconds or an HTTP-date, and a past or unparseable value reads as no delay.
+`RateLimit.retry_after` is the provider's parsed delay hint from the `Retry-After` header, so nothing downstream has to re-parse it. The parser behind it, `api::error::parse_retry_after`, is public since 0.5.0: it reads RFC 9110 delta-seconds or an HTTP-date, and a past or unparseable value reads as no delay.
 
 ### Usage detail
 
@@ -140,7 +140,7 @@ You usually will not implement this trait at all, because loopctl ships clients:
 | `BedrockClient` | `bedrock` | AWS Bedrock, with request signing. |
 | `MockApiClient` | `testing` | Scripted fake for your tests. |
 
-Each one gives you `from_env()` reading the obvious environment variables, a builder with `with_api_key`, `with_model`, `with_base_url` and the timeouts, and full support for streaming, tool calls, and `RequestOptions`. The provider pages carry the details: [the providers section](/providers/overview/).
+Each one gives you `from_env()` reading the obvious environment variables, a builder with `with_api_key`, `with_model`, `with_base_url`, and the timeouts, and full support for streaming, tool calls, and `RequestOptions`. The provider pages carry the details: [the providers section](/providers/overview/).
 
 ## The shared HTTP layer
 
@@ -148,15 +148,15 @@ Every shipped client sits on one shared HTTP layer, with three hard caps:
 
 | Guard | Value | Enforced |
 |---|---|---|
-| Max response body | 10 MB | Twice: pre-read from `Content-Length`, then chunk by chunk during the read. A server lying about its length cannot cause the allocation. |
+| Max response body | 10 MB | Twice: pre-read from `Content-Length`, then chunk by chunk during the read. A server that misreports its length cannot cause the allocation. |
 | Max error-diagnostic body | 8 KiB | Error bodies are for humans reading logs, not for parsing. The rest is dropped. |
 | Max SSE line buffer | 1 MiB | A newline-less event from a broken server is a protocol error, not unbounded memory. |
 
 ### Timeouts
 
-The HTTP-level `with_timeout` defaults to 120 s and is a read/idle-gap timeout. That is deliberately not a total deadline. A healthy stream that produces an event every few seconds can legitimately run for minutes, and a total deadline would kill it.
+The HTTP-level `with_timeout` defaults to 120 s and is a read/idle-gap timeout. That is deliberately not a total deadline. A healthy stream that produces an event every few seconds can legitimately run for minutes, and a total deadline would cut it off.
 
-Total-duration bounding belongs to the [StreamHandler](/core-data/stream-events/)'s 5-minute clock, so each layer owns the kind of time it can actually judge. Around the read timeout sit `with_connect_timeout` at 10 s, TCP nodelay on by default, keepalive off, and a pool idle timeout of 90 s.
+Total-duration bounding belongs to the [StreamHandler](/core-data/stream-events/)'s 5-minute clock, so each layer owns the kind of time it can judge. Around the read timeout sit `with_connect_timeout` at 10 s, TCP nodelay on by default, keepalive off, and a pool idle timeout of 90 s.
 
 ### Error classification
 
@@ -164,7 +164,7 @@ Error classification happens in one place. Every non-2xx response funnels throug
 
 - `401` becomes an invalid-key auth error, which is permanent.
 - `403` becomes an auth error.
-- `429 | 503 | 529` → `RateLimit`, carrying the parsed hint.
+- `429 | 503 | 529` maps to `RateLimit`, carrying the parsed hint.
 - Anything else becomes a plain HTTP error with the bounded body attached.
 
 One consequence is worth knowing before you write retry logic. Mid-stream SSE errors cannot carry `Retry-After`, because an event has no header. They are classified into the rate-limit family by their payload instead, and the hint is `None`.
@@ -208,7 +208,7 @@ Wire it in with `BareLoop::new(Arc::new(my_client), tools, config)`. The engine 
 
 `set_model` returns `false` by default. Return `true` when your client supports hot-swapping the model, which unlocks [`switch_model`](/engine/model-switch/).
 
-Do not ignore `base_url()`. It keys the built-in [rate limiter](/providers/overview/), so requests to the same base URL share one token bucket. The default is `""`, which means every custom client that does not override it shares one bucket with every other. Override it if that matters to you.
+Do not ignore `base_url()`. It keys the built-in [rate limiter](/providers/overview/), so requests to the same base URL share one token bucket. The default is `""`, which means every custom client that does not override it shares one bucket with every other. Override it if that sharing is a problem.
 
 ## How the engine uses the client
 

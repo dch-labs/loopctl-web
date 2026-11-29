@@ -16,7 +16,7 @@ This page covers the grouping, and why simple is the right choice for you. Sourc
 
 ## The two safety flags
 
-Your engine cannot guess which calls conflict. Only the tool author knows, and that author is you. So each of your tools declares two things per input, because both can vary from call to call:
+Your engine cannot guess which calls conflict. Only the tool author knows, and that author is you. So each of your tools declares two properties per input, because both can vary from call to call:
 
 ```rust
 // on your Tool implementation:
@@ -28,7 +28,7 @@ fn resource_key(&self, input: &Value) -> Option<String> { /* default: None */ }
 
 - Anything of yours with uncontrolled side effects returns `false`, which is the conservative default.
 
-- **`resource_key`**: the shared thing this call of yours touches, such as a file path, a database name, or a service endpoint. Two of your calls with the same key must not overlap.
+- **`resource_key`**: the shared resource this call of yours touches, such as a file path, a database name, or a service endpoint. Two of your calls with the same key must not overlap.
 
 - Two calls with different keys, or with no key, can run together.
 
@@ -109,7 +109,7 @@ flowchart LR
 
 Look at what the packing did to your `Read(a)`. Waves 1 and 3 both touch `a`, but they never overlap: the key rule forced your second read into a later wave.
 
-There is one small surprise for you. `Edit(c)` was call 3, yet it runs before the wave-3 read, because waves run in creation order.
+One small detail matters. `Edit(c)` was call 3, yet it runs before the wave-3 read, because waves run in creation order.
 
 The closed singleton keeps its place in line. The same example as your planner sees it, with every decision and the rule that made it:
 
@@ -128,9 +128,9 @@ A late keyless call of yours therefore still lands in wave 1, even after waves 2
 
 **Why greedy, not optimal?** The minimal number of waves is a bin-packing problem. Solving it exactly is expensive, and your payoff is a few saved milliseconds of scheduling.
 
-That saving is dwarfed by the tool calls themselves. Greedy first-fit runs in essentially linear time, is deterministic (same calls, same plan), and captures most of the parallelism available to you.
+That saving is dwarfed by the tool calls themselves. Greedy first-fit runs in roughly linear time, is deterministic (same calls, same plan), and captures most of the parallelism available to you.
 
-The general trade you should carry away: scheduling is cheap and execution is expensive, so never spend the first to save the second.
+The general trade-off: scheduling is cheap and execution is expensive, so never spend the first to save the second.
 
 ## Execution
 
@@ -151,7 +151,7 @@ sequenceDiagram
         E->>T2: run
         E->>T3: run
     end
-    T2-->>E: result (finishes first!)
+    T2-->>E: result (finishes first)
     T1-->>E: result
     T3-->>E: result
     Note over E: all permits returned — wave 2 begins
@@ -171,7 +171,7 @@ Completion order is irrelevant, slot order is everything. A slot still unfilled 
 
 - There are no half-batches: your model would see a conversation missing results, and providers reject those.
 
-- This is the same rule as the two-buffer scratchpad, all of a unit or none of it.
+- This is the same rule as the two buffers, `history` and `pending`: all of a unit or none of it.
 
 Your cancellation is checked at every wave boundary, and each call races the cancel signal on its own. See [cooperative cancellation](/principles/cooperative-cancellation/).
 
@@ -197,7 +197,7 @@ Your cancellation is checked at every wave boundary, and each call races the can
 
 ## When parallel does not apply
 
-You have three fallbacks, and none of them is a lie. A batch of fewer than 2 calls runs through the sequential path, because there is nothing to overlap.
+You have three fallbacks, and none of them misleads. A batch of fewer than 2 calls runs through the sequential path, because there is nothing to overlap.
 
 `max_concurrency: 1` makes your parallel mode behave like sequential on the same code path, which is a debugging tool you will want.
 

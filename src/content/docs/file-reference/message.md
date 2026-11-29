@@ -16,7 +16,7 @@ Everything your model ever sees is built from these types: `Message`, `Role`, `M
 
 `ToolResult { call_id, name, output, is_error, retention }` carries the compaction and prune class since 0.4.0, set with `tool_result(...).with_retention(...)`.
 
-Constructors are `text`, `tool_call`, and `tool_result`, and predicates include `is_text` etc., plus `as_text()`.
+Constructors are `text`, `tool_call`, and `tool_result`, and predicates include `is_text`, among others, plus `as_text()`.
 
 `ImageSource::new_base64(media_type, data)` is the only way to build one, and your data must be raw base64 with no data-URI prefix.
 
@@ -34,7 +34,7 @@ Thinking rides the conversation verbatim since 0.4.0, with no turn-boundary stri
 
 Your prefix stays byte-stable so provider prompt caches keep hitting.
 
-Adjacent assistant runs fold since 0.4.1 through `coalesce_adjacent_assistants`, which serves both the compaction seam and the Anthropic request build. Runs of assistant messages merge into one carrying the parts of every member in order, with a `\n\n` separator when two texts would glue.
+Adjacent assistant runs fold since 0.4.1 through `coalesce_adjacent_assistants`, which serves both the compaction seam and the Anthropic request build. Runs of assistant messages merge into one carrying the parts of every member in order, with a `\n\n` separator when two texts would run together.
 
 Some providers, Z.ai's GLM among them, reject the adjacent shape with `HTTP 400 [1214]`.
 

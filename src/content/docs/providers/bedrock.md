@@ -4,7 +4,7 @@ sidebar:
   order: 5
 ---
 
-`BedrockClient` speaks AWS Bedrock, which takes two things other providers do not need. You need signed requests, meaning SigV4, which is the AWS authentication scheme. And for streaming you need binary event-stream framing rather than SSE.
+`BedrockClient` speaks AWS Bedrock, which needs two additions that other providers do not. You need signed requests, meaning SigV4, which is the AWS authentication scheme. And for streaming you need binary event-stream framing rather than SSE.
 
 The source is `src/provider/bedrock.rs`, under the `bedrock` feature, which pulls in `hmac` and `sha2` for signing.
 
@@ -81,11 +81,11 @@ Converse's `cacheReadInputTokens` fills `Usage::cached_input_tokens`. The Anthro
 
 That normalization also covers Converse's own input total, fixed in 0.5.0. The Converse wire reports `cacheReadInputTokens` and `cacheWriteInputTokens` outside `inputTokens`, and the client used to pass the raw figure through, so a 900-token cached share read as a 100-token prompt.
 
-The arm now sums raw plus read plus write like its siblings, so the budget gate and any window reading you keep charge what the request actually spent.
+The arm now sums raw plus read plus write like its siblings, so the budget gate and any window reading you keep charge what the request spent.
 
 The listing verb answers from the control plane. `list_models()` SigV4-signs a `GET /foundation-models` and resolves provider-prefixed ids such as `anthropic.claude-…` and `meta.llama…` to their curated families under both dot and dash spellings.
 
-It is catalog truth rather than account entitlement, and the page-one bound is documented rather than flagged. See [model probes](/providers/probes/).
+It is catalog data rather than account entitlement, and the page-one bound is documented rather than flagged. See [model probes](/providers/probes/).
 
 ### The frame format
 
@@ -118,7 +118,7 @@ A frame's declared length must land in `16 bytes … 16 MiB`. Anything else mark
 
 Three gaps are worth knowing before you pick this path:
 
-- There is no `RequestOptions` support. Per-request model overrides, response formats, and tool constraints are not implemented here, so the base trait's reject-loudly defaults apply.
+- There is no `RequestOptions` support. Per-request model overrides, response formats, and tool constraints are not implemented here, so the base trait's explicit rejection defaults apply.
 - HTTP errors are not auto-classified into rate-limit and auth forms the way the other clients do. They surface as plain `ApiError` carrying status and body.
 - Images are dropped, as with the other shipped converters.
 

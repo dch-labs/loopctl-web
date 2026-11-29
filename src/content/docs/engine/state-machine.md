@@ -6,26 +6,26 @@ sidebar:
 
 The `LoopMachine` in `src/engine/core/machine.rs` is the decision-making half of your engine.
 
-It holds the conversation, counts turns, watches the context size, and answers one question with total consistency: "what next?".
+It holds the conversation, counts turns, watches the context size, and answers one question consistently: "what next?".
 
 It performs **no** network calls, no tool runs, no clock reads. You feed it results and read its decisions.
 
 Serialize it, restore it, and it resumes exactly where it left off.
 
-If you have not yet, read [the big idea](/start-here/the-big-idea/) first, because this page goes deeper into every rule the brain follows.
+If you have not yet, read [engine architecture](/start-here/the-big-idea/) first, because this page goes deeper into every rule the core follows.
 
-## What the brain holds
+## What the core holds
 
 | Field | What it is |
 |---|---|
 | `state: MachineState` | Where you are: `Start`, `AwaitingModel`, `AwaitingTools`, `AwaitingCompaction`, `Terminal(outcome)` |
-| `history: Vec<Message>` | The notebook: messages of your past **successful** runs |
-| `pending: Vec<Message>` | The scratchpad: your current run's messages |
+| `history: Vec<Message>` | Messages of your past **successful** runs |
+| `pending: Vec<Message>` | Your current run's messages |
 | `pending_tools: Vec<PendingToolCall>` | Tool calls awaiting dispatch (with any pre-resolved answers) |
 | `turns_taken: usize` | Turns you completed this run |
 | `context_tokens: u64` | The latest estimate of your conversation's size |
 | `cancelled: bool` | Whether you requested cancel |
-| `last_compaction_tokens: Option<u64>` | Size measured just before the current compaction pass |
+| `last_compaction_tokens: Option<u64>` | Size measured immediately before the current compaction pass |
 
 Settings such as max turns, context window and thresholds are **not** stored, because your driver passes them in as a `MachinePolicy` on every `next_step()` call.
 
@@ -42,7 +42,7 @@ That is what keeps your machine pure: serializable state and nothing else.
 
 Your driver rebuilds this struct every loop iteration from the session config, the in-flight run's config, and the context manager's sizing policy.
 
-So a mid-run change to any of them takes effect on your very next step, and the machine itself serializes without a single setting inside it.
+So a mid-run change to any of them takes effect on your next step, and the machine itself serializes without a single setting inside it.
 
 ### The feeds' postconditions, in one table
 
@@ -59,7 +59,7 @@ So a mid-run change to any of them takes effect on your very next step, and the 
 
 The "illegal from" column is implicit and enforced. A feed arriving in the wrong state is a driver contract violation, not a silent no-op.
 
-That is what makes the transition set auditable for you.
+That is what makes the transition set auditable.
 
 ## The decision order in `next_step(policy)`
 
@@ -85,11 +85,11 @@ flowchart TD
 
 Read the two compaction checks precisely:
 
-- **Emergency line:** `tokens >= window × 95%`, inclusive. It fires **even when `auto_compact = false`**, and it ignores `compact_threshold`. It is your last-ditch net against overflowing the window.
+- **Emergency line:** `tokens >= window × 95%`, inclusive. It fires **even when `auto_compact = false`**, and it ignores `compact_threshold`. It is the final protection against overflowing the window.
 
-- **Threshold line:** `tokens > window × compact_threshold%`, strict. So a payload exactly at the line serves normally, and you honor the line only when `auto_compact` is on.
+- **Threshold line:** `tokens > window × compact_threshold%`, strict. So a payload exactly at the line proceeds normally, and you honor the line only when `auto_compact` is on.
 
-- **The deferral latch (0.4.0):** a threshold-triggered pass that declined while your payload still fits the window sets `deferred_compaction`. So your next model call serves instead of cycling between compact and defer. The emergency line ignores the latch, so a genuinely over-window payload still forces the pass.
+- **The deferral latch (0.4.0):** a threshold-triggered pass that declined while your payload still fits the window sets `deferred_compaction`. So the next model call proceeds instead of cycling between compact and defer. The emergency line ignores the latch, so a genuinely over-window payload still forces the pass.
 
 - `context_window = 0` disables both checks, which turns your window policy off entirely.
 
@@ -101,17 +101,17 @@ Each step has exactly one matching feedback method:
 
 ### `model_response(response, context_tokens)`
 
-Your driver calls this after a model reply. The brain:
+Your driver calls this after a model reply. The core:
 
 1. Pushes the assistant message onto `pending`, adopts the token estimate, counts the turn.
 
-2. No tool calls in the reply? Then **`Terminal(Completed { final_text })`**. The run is over, and the final text is the reply's text.
+2. If the reply has no tool calls, then **`Terminal(Completed { final_text })`**. The run is over, and the final text is the reply's text.
 
-3. Tool calls present? Each one is **classified** against `available_tools`, the names your driver advertised.
+3. If tool calls are present, each one is **classified** against `available_tools`, the names your driver advertised.
 
    - Known name: a real pending call, waiting for dispatch.
 
-   - Unknown name: the brain **pre-answers** it with a tool-result message "tool 'x' is not available" and `is_error: true`, stored alongside.
+   - Unknown name: the core **pre-answers** it with a tool-result message "tool 'x' is not available" and `is_error: true`, stored alongside.
 
 4. Your driver feeds that answer back without ever dispatching, so your model sees its mistake and can correct it.
 
@@ -119,7 +119,7 @@ Your driver calls this after a model reply. The brain:
 
 ### `tool_results(messages)`
 
-You call this after tools run. It appends result messages to `pending` and **consumes** `pending_tools`, the only feed that does, which is what makes re-polling safe for you.
+You call this after tools run. It appends result messages to `pending` and **consumes** `pending_tools`, the only feed that does, which is what makes re-polling safe.
 
 State becomes `Start`. Your next step will be a fresh `CallLLM`, subject to the checks above.
 
@@ -137,7 +137,7 @@ This covers passes that did not rewrite anything: no compactor configured, a hoo
 
 The same no-progress guard applies, but **both buffers are left alone**. In particular `pending` survives, so your run continues rather than silently committing early.
 
-The distinction matters to you. Feeding an unchanged conversation through `compaction_result` would glue your run's half-finished scratchpad into permanent history mid-run, and `compaction_noop` exists precisely to avoid that.
+The distinction matters to you. Feeding an unchanged conversation through `compaction_result` would commit your run's half-finished `pending` into permanent history mid-run, and `compaction_noop` exists precisely to avoid that.
 
 ### The smaller feeds
 
@@ -153,13 +153,13 @@ The distinction matters to you. Feeding an unchanged conversation through `compa
 
 ### The three maintenance operations
 
-- `commit_pending()` glues your scratchpad into the notebook. Your driver calls this **only** on a successful run exit.
+- `commit_pending()` commits `pending` into `history`. Your driver calls this **only** on a successful run exit.
 
 - `salvage_pending()` keeps the coherent prefix and drops the tail, which is 0.4.0's cancel and failure salvage.
 
 - The longest prefix in which every assistant tool-call message is answered by its results glues into `history`, and the unanswered remainder is returned for your demotion sink and discarded. An interrupt costs you the in-flight turn, not the run's whole conversation.
 
-- `discard_pending()` throws your scratchpad away whole. It is called on the `ContextExceeded` family, because an unshrinkable over-window history must not wedge every future run. It keeps your notebook clean.
+- `discard_pending()` discards all of `pending`. It is called on the `ContextExceeded` family, because an unshrinkable over-window history must not block every future run. It leaves `history` clean.
 
 ## Reading and resuming
 
@@ -175,12 +175,12 @@ machine.is_cancelled()
 // The checkpoint/resume pair at the driver level:
 let saved = serde_json::to_string(&agent.into_machine())?;    // pause anywhere
 let m: LoopMachine = serde_json::from_str(&saved)?;           // restore anywhere
-let agent = BareLoop::from_machine(m, config, client, tools); // new body, same brain
+let agent = BareLoop::from_machine(m, config, client, tools); // fresh driver, same machine
 ```
 
-Tests pin that a restored machine makes **identical** step decisions, so resume is not close enough, it is exact for you.
+Tests pin that a restored machine makes **identical** step decisions, so resume is not approximate, it is exact.
 
-Once `Terminal`, a machine accepts no further input and repeats its outcome forever, and a restored finished run still knows it finished.
+Once `Terminal`, a machine accepts no further input and repeats its outcome forever, and a restored finished run still reports itself as finished.
 
 `fail()` even ensures an errored machine carries its failure record into serialization.
 
@@ -190,11 +190,11 @@ Since 0.3.2, `BareLoop::from_machine_with_managers(m, config, client, tools, man
 
 That gives you an observer-preserving resume of a seeded or deserialized machine. A bundle carrying none gets the session-synced default, matching `new_with_managers`.
 
-## Rules recap: the brain's contract
+## Rules recap: the core's contract
 
-1. The brain never does IO, it only decides. All doing belongs to your [driver](/engine/driver-loop/).
+1. The core never does IO, it only decides. All doing belongs to your [driver](/engine/driver-loop/).
 
-2. Policy is passed in fresh each step, never stored, so your brain serializes as pure state.
+2. Policy is passed in fresh each step, never stored, so the core serializes as pure state.
 
 3. `next_step` is pure: asking never changes anything, except consuming the cancelled flag's transition.
 
@@ -211,6 +211,6 @@ That gives you an observer-preserving resume of a seeded or deserialized machine
 ## Related pages
 
 - [State machines](/principles/state-machines/): the pattern this machine is an instance of, explained from scratch.
-- [The driver loop](/engine/driver-loop/): the hands that execute these steps.
-- [Compaction](/engine/compaction/): the full story of the Compact step.
+- [The driver loop](/engine/driver-loop/): the driver that executes these steps.
+- [Compaction](/engine/compaction/): the details of the Compact step.
 - [File reference: machine.rs](/file-reference/engine-machine/)

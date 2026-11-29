@@ -14,7 +14,7 @@ The schema is neutral and grammar-server-safe. `command` is required alone, with
 
 `UnixShellBackend` runs `bash -c` in its own process group with `kill_on_drop`.
 
-An RAII `ChildGuard` SIGKILLs the whole group on drop at a timeout, so your sub-shells and grandchildren die with the deadline. A reaped child disarms the guard, so a detached helper survives.
+An RAII `ChildGuard` SIGKILLs the whole group on drop at a timeout, so your sub-shells and grandchildren are terminated with the deadline. A reaped child disarms the guard, so a detached helper survives.
 
 Both streams are read concurrently under a one-million-byte per-stream cap with drain-past-cap, and you get `[exit {code}, {duration_ms}ms]` metadata, where nonzero exits arrive as error-text.
 
@@ -40,7 +40,7 @@ A denylist of mutating substrings follows, and expansion disqualifiers reject an
 
 A `ShellBackend::available` probe is consulted before a background spawn is acknowledged. On a backend-less platform you are refused synchronously with the same `Execution` text, and no job is recorded.
 
-A platform without a backend answers you with an honest refusal while the schema stays present for your gate rules. The `#[cfg(not(unix))]` placeholder is compile-checked by the CI windows cross-gate.
+A platform without a backend answers you with an explicit refusal while the schema stays present for your gate rules. The `#[cfg(not(unix))]` placeholder is compile-checked by the CI windows cross-gate.
 
 This family ships off by default. No preset registers it, so registration is explicit only.
 

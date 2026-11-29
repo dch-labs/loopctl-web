@@ -2,7 +2,7 @@
 title: "src/engine/core.rs"
 ---
 
-This file is your re-export root for the brain-side modules: `pub use lifecycle::*; pub use machine::*;`. Read it first when you want to know which import path to write.
+This file is your re-export root for the core modules: `pub use lifecycle::*; pub use machine::*;`. Read it first when you want to know which import path to write.
 
 You reach outcome's `to_loop_error` as an inherent method on `MachineOutcome`, so the machine re-exports carry it for you and you never name `outcome` in an import.
 
@@ -14,4 +14,4 @@ You reach outcome's `to_loop_error` as an inherent method on `MachineOutcome`, s
 
 [`outcome.rs`](/file-reference/engine-outcome/) owns the translation from an outcome into the error your caller sees.
 
-Deep dive: [The big idea](/start-here/the-big-idea/).
+Deep dive: [Engine architecture](/start-here/the-big-idea/).

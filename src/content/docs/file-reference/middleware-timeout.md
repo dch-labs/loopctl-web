@@ -14,7 +14,7 @@ Constructors: `new(config)`, `from_secs(u64)` when you want the default retry se
 
 On timeout you get the soft error `"Tool 'x' timed out after Ns"`. The in-flight future is dropped, so no partial output reaches your model.
 
-The reported `duration` is the configured deadline that expired, not wall time, which keeps your health statistics honest.
+The reported `duration` is the configured deadline that expired, not wall time, which keeps your health statistics accurate.
 
 With retries enabled your deadline doubles per attempt, so total attempts equal `1 + max_retries`.
 

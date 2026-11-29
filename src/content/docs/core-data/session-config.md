@@ -43,7 +43,7 @@ You set these four fields once, when you build the loop:
 | `compact_threshold` | `u8` | `80` | Compaction trigger, as a percentage of the window. Crossing 80% shrinks the context before the next model call. Range clamped to 0 to 100. |
 | `auto_compact` | `bool` | `true` | Master switch for threshold compaction. With `false` you manage the context yourself, but the 95% emergency line still fires. That line is a hard safety net and cannot be configured off, except by `context_window: 0`. |
 
-Four notes save you an afternoon:
+Four notes cover the edge cases:
 
 - The threshold comparison is strict. A payload exactly at 80% does not trigger, and 80.001% does.
 - `compact_threshold = 0` disables the threshold trigger. The emergency line remains.
@@ -64,7 +64,7 @@ Four notes save you an afternoon:
 
 ### MachinePolicy
 
-Every loop iteration, the driver assembles the brain's policy fresh from both layers:
+Every loop iteration, the driver assembles the core's policy fresh from both layers:
 
 | Policy field | Comes from | Fallback when absent |
 |---|---|---|
@@ -73,7 +73,7 @@ Every loop iteration, the driver assembles the brain's policy fresh from both la
 | `compact_threshold` | `SessionConfig` | none |
 | `auto_compact` | `SessionConfig` | none |
 
-That split is why a turn limit can change between two `run()` calls while the window policy stays stable for the session's life. It is also why the brain serializes with none of these numbers inside it. They are re-supplied fresh on every step. See [the state machine](/engine/state-machine/).
+That split is why a turn limit can change between two `run()` calls while the window policy stays stable for the session's life. It is also why the core serializes with none of these numbers inside it. They are re-supplied fresh on every step. See [the state machine](/engine/state-machine/).
 
 ### Parallel dispatch
 
@@ -88,7 +88,7 @@ RunConfig::default().with_parallel_dispatch(ParallelDispatchConfig {
 
 In `Parallel` mode, calls that declare themselves concurrency-safe run together up to `max_concurrency`. Unsafe calls and calls sharing a `resource_key` wait in separate waves. Results always come back in the order the model asked for them.
 
-Two consequences to check your code against. One hard error in a wave cancels its siblings. And observers still pair events by `tool_call_id`, because in parallel mode arrival order is not call order.
+Two consequences matter. One hard error in a wave cancels its siblings. And observers still pair events by `tool_call_id`, because in parallel mode arrival order is not call order.
 
 ## Features and request options
 
@@ -97,12 +97,12 @@ Two more places settings live:
 1. Cargo features decide what is compiled at all, including `streaming`, `hooks`, `tool_health`, `tool_shield`, `redaction`, the providers, `mcp`, `derive`, and `testing`. The crate's default is no features, so a minimal build has no provider clients, no hooks, and nothing optional. The [provider overview](/providers/overview/) lists them all.
 2. `RequestOptions` attach to every model request once you call `agent.set_request_options(...)`. You can carry a per-request model override, a forced JSON response format, or a strict-tools constraint. See [structured output](/integration/structured-output/).
 
-Two moments where changing configuration mid-life is legitimate:
+Configuration can legitimately change in two places after construction:
 
 - [`switch_model`](/engine/model-switch/) can update the context window when the model changes.
 - Every setter on `BareLoop`, such as `set_memory`, `set_pipeline`, and `set_observer`, must run before your first `run()`. Debug builds panic with `debug_assert_idle`, and release builds misbehave instead.
 
-## A real-world example, small local model
+## A worked example, small local model
 
 Small models drift off task, repeat calls, and emit broken arguments. The shipped `ConstrainedProfile` encodes the settings that fix it:
 
@@ -119,10 +119,10 @@ ConstrainedProfile::apply(&mut agent)?;     // compaction + middleware + goal re
 let result = agent.run(task, &ConstrainedProfile::run_config()).await?;  // max 100 turns
 ```
 
-Four calls, and each one is a layer from above: session config, request options, middleware, run config. If you want the reasoning behind each default, Details are in [presets](/integration/presets/).
+Four calls, and each one is a layer from above: session config, request options, middleware, run config. The reasoning behind each default is in [presets](/integration/presets/).
 
 ## Related pages
 
-- [Compaction](/engine/compaction/) covers what the window and threshold numbers actually do.
-- [The driver](/engine/driver-loop/) covers how config flows into the brain as `MachinePolicy`.
+- [Compaction](/engine/compaction/) covers what the window and threshold numbers do.
+- [The driver](/engine/driver-loop/) covers how config flows into the core as `MachinePolicy`.
 - [File reference: config.rs](/file-reference/config/)

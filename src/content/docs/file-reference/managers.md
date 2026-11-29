@@ -2,7 +2,7 @@
 title: "src/managers.rs"
 ---
 
-This file is `LoopManagers`, one struct holding every optional engine component. You build it, your engine consumes it, and you reach it through the capability traits instead of a field grab.
+This file is `LoopManagers`, one struct holding every optional engine component. You build it, your engine consumes it, and you reach it through the capability traits instead of accessing a field directly.
 
 ## Key items
 

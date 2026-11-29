@@ -8,7 +8,7 @@ Almost every number in your agent engine is measured in **tokens**: costs, limit
 
 This page explains what a token is, why your limits exist, and why loopctl estimates them instead of counting them exactly.
 
-If you have wondered what your `context_window = 200_000` actually pays for, start here.
+If you have wondered what your `context_window = 200_000` covers, start here.
 
 ## What a token is
 
@@ -52,13 +52,13 @@ Compaction's trigger, budget and success measure are all token counts you depend
 
 ## Why loopctl estimates instead of counting
 
-The honest way to know your conversation's token count is to run your provider's exact tokenizer over it. loopctl deliberately does not, and the reasons are practical:
+The exact way to know your conversation's token count is to run your provider's exact tokenizer over it. loopctl deliberately does not, and the reasons are practical:
 
 - Your right tokenizer varies by model, and it changes with model versions.
 
 - Pulling a tokenizer library into your agent framework adds weight and a per-message cost for a number you only need approximately.
 
-- What your engine needs is not the bill. It needs a conservative yes/no: will your next request fit?
+- What your engine needs is not the exact charge. It needs a conservative yes-or-no answer: will your next request fit?
 
 So your engine measures with a **token counter** trait, and the default is deliberately crude:
 
@@ -70,9 +70,9 @@ HeuristicTokenCounter:
 
 Two properties matter to you more than its accuracy:
 
-**It errs high, but 0.4.0 made it honest.** Your raw estimate still over-counts rather than under-counts, with images at a flat 256 and message framing charged per message.
+**It errs high, but 0.4.0 improved its accuracy.** Your raw estimate still over-counts rather than under-counts, with images at a flat 256 and message framing charged per message.
 
-Your estimate is no longer the whole story. Suppressed tool schemas under a `response_format` are no longer reserved.
+Your estimate is no longer the whole picture. Suppressed tool schemas under a `response_format` are no longer reserved.
 
 Backends that report real `input_tokens` feed your rolling **calibration ratio**, and can **anchor** your figure wholesale. See [context accounting](/engine/context-accounting/).
 
@@ -86,11 +86,11 @@ See the one-unit rule below.
 
 ### Overhead tokens
 
-Your conversation is not the only thing riding a request. Your system prompt and every tool schema, which are the JSON descriptions of your tools, travel along and count against your window on every turn.
+Your conversation is not the only content riding a request. Your system prompt and every tool schema, which are the JSON descriptions of your tools, travel along and count against your window on every turn.
 
 Your driver measures this **overhead** once, caches it, and includes it in every context estimate you get.
 
-An agent with 40 tools registered can carry thousands of overhead tokens before the conversation says a word, which is why your estimate counts them.
+An agent with 40 tools registered can carry thousands of overhead tokens before the conversation contributes anything, which is why your estimate counts them.
 
 ## Where the estimate is refreshed
 
@@ -99,8 +99,8 @@ Your estimate is only as good as its recency, so your driver re-measures at ever
 | Moment | What the driver adds to the measurement |
 |---|---|
 | Run start | committed `history` + the new user input |
-| After each model response | the reply just adopted (its text *and* any tool calls) |
-| After each tool-result batch | the results — a single huge output is visible **before** the next request goes out |
+| After each model response | the newly adopted reply (its text *and* any tool calls) |
+| After each tool-result batch | the results — a single large output is visible **before** the next request goes out |
 | Before a model call carrying extras | this turn's contributor + memory messages (the *only* transient inputs that count) |
 
 That last row has a subtlety for you. Your extras are gathered, then your estimate is refreshed with them included, then `next_step` runs.
@@ -111,7 +111,7 @@ The retried turn reserves budget so your extras still fit after shrinking.
 
 ## A conversation, measured turn by turn
 
-Your window is 8,000. Threshold 80%, so your line sits at 6,400. Overhead measured once at 700. Watch the arithmetic work for you:
+Your window is 8,000. Threshold 80%, so your line sits at 6,400. Overhead measured once at 700. Watch the arithmetic:
 
 | Turn | Event | Measured now | Estimate | % of window | Decision |
 |---|---|---|---|---|---|
@@ -122,11 +122,11 @@ Your window is 8,000. Threshold 80%, so your line sits at 6,400. Overhead measur
 | 1 | tool results: 1,900 tokens | — | **6,600** | 82% | past 6,400 → `Compact(ThresholdExceeded)` |
 | — | pass shrank to 3,800 total | re-measured by the manager's counter | **3,800** | 48% | `CallLLM` — comfortably under |
 
-Two things this trace shows that prose cannot:
+Two details this trace shows that prose cannot:
 
 - **Your trigger sees tool results, not replies.** The jump from 59% to 82% is a tool output.
 
-- Your estimate refreshes after the batch and before the next request, so a giant result cannot sneak past your line.
+- Your estimate refreshes after the batch and before the next request, so a large result cannot bypass the line.
 
 - **After compaction, your estimate is the manager's own re-count**, not the compactor's self-report. The number that decides "when next" always comes from the same counter that decided "when now".
 
@@ -150,7 +150,7 @@ Your engine watches one number, your current estimate, against two lines on your
 
 - The **emergency line**, 95%, is your safety net. It fires even when you switch compaction off, because the alternative is a request your provider will refuse.
 
-Why two lines? A single line that is safe, 95%, leaves you compacting in a panic with little room for your next turn's growth.
+Two lines exist because a single line that is safe, 95%, leaves you compacting late, with little room for your next turn's growth.
 
 A single line that is comfortable, 80%, would fire constantly if you could not turn it off. Two lines give you a routine lane and a last-resort lane, the same shape as a soft budget and a hard cap.
 
@@ -158,8 +158,8 @@ The same decision as an interaction: who measures, who decides, and when for you
 
 ```mermaid
 sequenceDiagram
-    participant D as driver (the hands)
-    participant M as brain (the machine)
+    participant D as the driver
+    participant M as the machine
     Note over D: growth just happened —<br/>run start, model reply, or tool results
     D->>D: estimate = tokens(history + pending)<br/>+ cached overhead + this turn's extras
     D->>M: set_context_tokens(estimate)
@@ -173,9 +173,9 @@ sequenceDiagram
     end
 ```
 
-Your brain never measures anything itself. Your driver feeds it a number, and comparing that number against the lines is your brain's entire job.
+The core never measures anything itself. The driver feeds it a number, and comparing that number against the lines is the core's entire job.
 
-That is the [sans-IO](/principles/sans-io/) discipline: the meter lives in your hands, the rule lives in your brain.
+That is the [sans-IO](/principles/sans-io/) discipline: the meter lives in the driver, the rule lives in the core.
 
 ### The one-unit rule
 
@@ -196,7 +196,7 @@ Your window is 8,000 tokens. Threshold 80%, so your line is 6,400. Emergency 95%
 | Conversation | Overhead | Estimate | Decision before next model call |
 |---|---|---|---|
 | 4,000 tokens | 700 | 4,700 | normal — 59% of window |
-| 5,700 | 700 | 6,400 | normal — *at* the line; threshold is strict (`>`), exactly-at serves |
+| 5,700 | 700 | 6,400 | normal — *at* the line; threshold is strict (`>`), exactly-at proceeds |
 | 5,701 | 700 | 6,401 | `Compact(ThresholdExceeded)` — routine shrink |
 | 7,200 | 700 | 7,900 | `Compact(Emergency)` — even with `auto_compact: false` |
 
@@ -206,8 +206,8 @@ If nothing was shaved, your run ends with `ContextExceeded` rather than looping 
 
 ## Related pages
 
-- [Compaction](/engine/compaction/): what actually happens when your lines are crossed.
+- [Compaction](/engine/compaction/): what happens when your lines are crossed.
 
 - [Session config](/core-data/session-config/): where your window and threshold live.
 
-- [Sans-IO](/principles/sans-io/): why your brain stores a number someone fed it, never a measurement it took itself.
+- [Sans-IO](/principles/sans-io/): why the core stores a number someone fed it, never a measurement it took itself.

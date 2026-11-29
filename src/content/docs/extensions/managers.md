@@ -4,9 +4,9 @@ sidebar:
   order: 5
 ---
 
-An engine carries a lot of optional equipment. You can attach observers, detectors, a fallback breaker, a compaction manager, a stream handler, hooks, a middleware pipeline, tool health, and memory.
+An engine can carry many optional components. You can attach observers, detectors, a fallback breaker, a compaction manager, a stream handler, hooks, a middleware pipeline, tool health, and memory.
 
-`LoopManagers` in `src/managers.rs` is the box they all go in. It is one struct the engine carries, with one accessor per part. You build the bundle, hand it to the engine, and you are done.
+`LoopManagers` in `src/managers.rs` is the bundle that holds them. It is one struct the engine carries, with one accessor per part. You build the bundle, hand it to the engine, and you are done.
 
 ## The picture
 
@@ -49,7 +49,7 @@ let mut agent = BareLoop::new_with_managers(client, tools, config, managers);
 agent.with_budget_gate(BudgetGate::new(limits));        // 0.4.0 — engine-side, per loop
 ```
 
-Or take the simple way. `BareLoop::new(...)` starts with an empty bundle, and you install parts afterward through the loop's own setters, such as `set_memory` and `register_observer`. Those setters write into this same bundle.
+Or use the simple path. `BareLoop::new(...)` starts with an empty bundle, and you install parts afterward through the loop's own setters, such as `set_memory` and `register_observer`. Those setters write into this same bundle.
 
 Facts about the bundle:
 
@@ -79,7 +79,7 @@ Budget is different. You install the budget gate per loop with `with_budget_gate
 
 ## Reading it with capability traits
 
-Code that wants to use a bundle without knowing it is `LoopManagers` can narrow to what it needs. The capability traits in `src/capabilities.rs` do that:
+Code that needs to use a bundle without knowing it is `LoopManagers` can narrow to what it needs. The capability traits in `src/capabilities.rs` do that:
 
 - `Observable` for observers.
 - `Detectable` for detection.
@@ -91,7 +91,7 @@ Code that wants to use a bundle without knowing it is `LoopManagers` can narrow 
 - `PipelineAware` for the pipeline.
 - `HealthTrackable` for tool health.
 
-`LoopManagers` implements all nine, and that is the point of the layer. Your generic code asks for `impl Detectable` rather than for the whole world.
+`LoopManagers` implements all nine, and that is the point of the layer. Your generic code asks for `impl Detectable` rather than for the full bundle.
 
 ### One subtlety about streaming
 
@@ -101,17 +101,17 @@ If you need to know whether a real handler is configured, compare against the pa
 
 ## reset_all: the clean slate
 
-`managers.reset_all()` does three things. It resets the fallback breaker to Primary, clears loop and convergence detection state, and calls `reset()` on every observer.
+`managers.reset_all()` takes three actions. It resets the fallback breaker to Primary, clears loop and convergence detection state, and calls `reset()` on every observer.
 
 It does not touch memory, hooks, the pipeline, health, the stream handler, or the context manager, and the engine never calls it for you.
 
-Reach for it mid-session when stale state would mislead you. Two examples: after a long outage, or when you switch to an unrelated task.
+Use it mid-session when stale state would mislead you. Two examples: after a long outage, or when you switch to an unrelated task.
 
 You can also set `RunConfig { reset_managers: true }`, which triggers the same reset at the start of a run.
 
 ## Gotchas
 
-1. The default `FallbackManager` has an empty chain. It counts failures and it trips, but with no backup models configured the routed model never changes. Call `set_fallback_models` for real failover.
+1. The default `FallbackManager` has an empty chain. It counts failures and it trips, but with no backup models configured the routed model never changes. Call `set_fallback_models` to get actual failover.
 
 2. Default detection thresholds warn at 3 repetitions and stop at 10.
 

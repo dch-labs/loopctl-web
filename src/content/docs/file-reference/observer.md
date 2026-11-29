@@ -6,7 +6,7 @@ This file gives you read-only spectators of engine events: one required method, 
 
 ## Key items
 
-Your `LoopObserver` carries 24 callbacks, all defaulting to no-op. They cover run start and end, turn start and end, response, text and thinking deltas, and attempt reset.
+Your `LoopObserver` carries 24 callbacks, all defaulting to no-op. They cover run start and end, turn start and end, response, text, and thinking deltas, and attempt reset.
 
 They also cover tool call received, pre and post, gate decision, stream success and failure, transport fallback, and the compaction family.
 

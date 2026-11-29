@@ -2,36 +2,36 @@
 import '../styles/custom.css';
 
 const sections = [
-  { num: 'i.', name: 'Start here', count: 4, href: '/start-here/what-is-loopctl/', note: 'the twenty-line agent' },
+  { num: 'i.', name: 'Start here', count: 4, href: '/start-here/what-is-loopctl/', note: 'what loopctl is' },
   { num: 'ii.', name: 'Core data', count: 8, href: '/core-data/messages/', note: 'messages, tools, selection' },
   { num: 'iii.', name: 'The engine', count: 11, href: '/engine/state-machine/', note: 'every step of a run' },
-  { num: 'iv.', name: 'Safety systems', count: 10, href: '/safety/loop-detection/', note: 'staying alive & harmless' },
+  { num: 'iv.', name: 'Safety systems', count: 10, href: '/safety/loop-detection/', note: 'keeping runs safe' },
   { num: 'v.', name: 'Extensions', count: 7, href: '/extensions/observers/', note: 'observers, hooks, memory' },
   { num: 'vi.', name: 'Providers', count: 10, href: '/providers/overview/', note: 'five families, one trait' },
   { num: 'vii.', name: 'Integration', count: 7, href: '/integration/structured-output/', note: 'MCP, derive, presets' },
   { num: 'viii.', name: 'Telemetry', count: 4, href: '/telemetry/metrics/', note: 'metrics, spans, prices' },
   { num: 'ix.', name: 'File reference', count: 124, href: '/file-reference/', note: 'one page per source file' },
-  { num: 'x.', name: 'Cookbook', count: 2, href: '/cookbook/recipes/', note: '18 recipes, every gotcha' },
-  { num: 'xi.', name: 'Principles', count: 12, href: '/principles/sans-io/', note: 'the ideas underneath' },
+  { num: 'x.', name: 'Cookbook', count: 2, href: '/cookbook/recipes/', note: 'recipes and known gotchas' },
+  { num: 'xi.', name: 'Principles', count: 12, href: '/principles/sans-io/', note: 'the design rationale' },
 ];
 
 const safety = [
-  { name: 'Middleware', href: '/safety/middleware/', desc: 'The dispatch pipeline: timeouts, permission gates, output limits, redaction — compose your own.' },
-  { name: 'Loop detection', href: '/safety/loop-detection/', desc: 'Catches the model asking for the same thing forever, and stops the bleed.' },
-  { name: 'Convergence detection', href: '/safety/convergence/', desc: 'Knows when repetition is progress, not a rut, so legitimate work survives.' },
-  { name: 'Model fallback', href: '/safety/fallback/', desc: 'Circuit-breaker chains that hand a dying run to a backup model mid-flight.' },
-  { name: 'Reflection & recovery', href: '/safety/reflection/', desc: 'Turns failures into retries with a plan instead of dying on the first 500.' },
-  { name: 'Tool health', href: '/safety/tool-health/', desc: 'Scores your tools from their results and stops calling the flaky ones.' },
-  { name: 'The shield', href: '/safety/tool-shield/', desc: 'A final safety check on tool arguments before anything executes.' },
-  { name: 'Permissions', href: '/safety/permission/', desc: 'Let the model read freely; make it ask before it writes.' },
+  { name: 'Middleware', href: '/safety/middleware/', desc: 'The tool dispatch pipeline: timeouts, permission gates, output limits, and redaction, in a stack you compose.' },
+  { name: 'Loop detection', href: '/safety/loop-detection/', desc: 'Detects repeated tool calls and stops the run instead of wasting further turns.' },
+  { name: 'Convergence detection', href: '/safety/convergence/', desc: 'Recognizes repetition that is progress rather than a loop, so legitimate work continues.' },
+  { name: 'Model fallback', href: '/safety/fallback/', desc: 'Circuit breakers that move a failing run to a backup model mid-run.' },
+  { name: 'Reflection & recovery', href: '/safety/reflection/', desc: 'Turns a failure into a retry with a correction, instead of ending the run.' },
+  { name: 'Tool health', href: '/safety/tool-health/', desc: 'Scores tools from their recent results and stops calling the unreliable ones.' },
+  { name: 'The shield', href: '/safety/tool-shield/', desc: 'A final check on tool arguments before execution.' },
+  { name: 'Permissions', href: '/safety/permission/', desc: 'The model reads freely and asks before it writes.' },
 ];
 
 const ideas = [
-  { name: 'You own the decisions', desc: 'the framework owns the mechanics. Nothing is on that you did not turn on; no model is picked for you.' },
-  { name: 'Bring your own model', desc: 'five provider families out of the box, OpenAI-compatible profiles for the rest, or one trait — ApiClient — for your own.' },
-  { name: 'Tools are plain Rust', desc: 'a name, a description, a schema, an async function — or let #[derive(Tool)] write the scaffolding.' },
-  { name: 'No panics. Ever.', desc: 'the crate builds with panic = "deny"; a crashing tool becomes an error message the model can read and react to.' },
-  { name: 'Pay only for what you use', desc: 'zero default features. Streaming, hooks, MCP, each provider — every one is an opt-in flag.' },
+  { name: 'You own the decisions', desc: 'the framework owns the mechanics. Nothing runs that you did not enable, and no model is picked for you.' },
+  { name: 'Bring your own model', desc: 'five provider families built in, OpenAI-compatible profiles for the rest, or your own behind one trait, ApiClient.' },
+  { name: 'Tools are plain Rust', desc: 'a name, a description, a schema, and an async function. Let #[derive(Tool)] write the scaffolding.' },
+  { name: 'No panics', desc: 'the crate builds with panic = "deny". A crashing tool becomes an error the model can read and react to.' },
+  { name: 'Pay only for what you use', desc: 'zero default features. Streaming, hooks, MCP, and each provider sit behind an opt-in feature flag.' },
 ];
 ---
 
@@ -116,23 +116,23 @@ const ideas = [
           <div class="hero-main">
             <div class="hero-eyebrow">
               <span class="hero-label">A Rust framework for building agents</span>
-              <span class="hero-marker">173-page knowledge base · grounded in source</span>
+              <span class="hero-marker">201-page knowledge base · grounded in the source code</span>
             </div>
             <h1 class="hero-title">
               The agent loop,<br />
               <em>under control.</em>
             </h1>
             <p class="hero-deck">
-              loopctl runs the part of an agent that is not intelligence: send the conversation,
-              read the stream, call the tools, shrink the history, catch the loops, survive the
-              failures, stop on command. You bring the model connection and your tools — it brings
-              the rest, without a panic in sight.
+              loopctl runs the parts of an agent around the model: send the conversation, read the
+              stream, call the tools, compact the history, catch the loops, recover from failures,
+              stop on command. You bring the model connection and your tools. The framework brings
+              the rest, and it never panics.
             </p>
             <div class="hero-meta">
               <div class="meta-cell">
                 <span class="meta-label">Core</span>
                 <span class="meta-value">Sans-IO state machine</span>
-                <span class="meta-sub">a pure brain, serializable mid-run</span>
+                <span class="meta-sub">pure data, serializable mid-run</span>
               </div>
               <div class="meta-cell">
                 <span class="meta-label">Providers</span>
@@ -142,21 +142,21 @@ const ideas = [
               <div class="meta-cell">
                 <span class="meta-label">Posture</span>
                 <span class="meta-value">No panics</span>
-                <span class="meta-sub">zero default features · deny(unsafe_op_in_unsafe_fn) culture</span>
+                <span class="meta-sub">zero default features · deny(unsafe_op_in_unsafe_fn)</span>
               </div>
             </div>
             <div class="hero-actions">
               <a href="/start-here/what-is-loopctl/" class="btn-primary">
-                Start reading — what is loopctl?
+                Start reading: what is loopctl?
                 <span class="arrow">→</span>
               </a>
-              <a href="#agent" class="btn-ghost">the twenty-line agent, below</a>
+              <a href="#agent" class="btn-ghost">A twenty-line agent, below</a>
             </div>
           </div>
           <aside class="hero-aside">
             <div class="aside-head">
               <span>In the knowledge base</span>
-              <em>ten sections, plain words</em>
+              <em>eleven sections</em>
             </div>
             <ul class="aside-list">
               {
@@ -165,7 +165,7 @@ const ideas = [
                     <a href={s.href}>
                       <span class="aside-num">{s.num}</span>
                       <span class="aside-name">
-                        {s.name} <em>— {s.note}</em>
+                        {s.name} <em>· {s.note}</em>
                       </span>
                       <span class="aside-count">{s.count}</span>
                     </a>
@@ -174,7 +174,7 @@ const ideas = [
               }
             </ul>
             <div class="aside-foot">
-              new here? read <a href="/guide/">the guide</a> first
+              New here? Read <a href="/guide/">the guide</a> first.
             </div>
           </aside>
         </div>
@@ -185,12 +185,12 @@ const ideas = [
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-eyebrow">II. The whole point</div>
-            <h2 class="section-title">Twenty lines, and the loop is <em>somebody else's problem.</em></h2>
+            <div class="section-eyebrow">II. A first agent</div>
+            <h2 class="section-title">A complete agent in <em>twenty lines.</em></h2>
             <p class="section-deck">
-              A complete, working agent against a real model on your own machine — llama.cpp,
-              vLLM, LM Studio, any OpenAI-wire server, no API key. Swap the self-hosted client
-              for OpenAI, Anthropic, Gemini, or Bedrock and nothing else changes.
+              A complete, working agent against a real model on your own machine: llama.cpp,
+              vLLM, LM Studio, or any OpenAI-wire server, with no API key. Swap the self-hosted
+              client for OpenAI, Anthropic, Gemini, or Bedrock, and nothing else changes.
             </p>
           </div>
         </div>
@@ -202,11 +202,11 @@ const ideas = [
               back, repeat until the model gives a final answer.
             </p>
             <p>
-              The result is a typed <code>Run</code> — the final text, turn count, tool calls, token
-              usage. When things go wrong you get a typed error, never a panic; even a tool that
-              panics is caught and reported as a message the model can read.
+              The result is a typed <code>Run</code>: the final text, turn count, tool calls, and
+              token usage. When something fails you get a typed error, never a panic. Even a tool
+              that panics is caught and reported as a message the model can read.
             </p>
-            <a class="text-link" href="/start-here/what-is-loopctl/">walk through it, line by line →</a>
+            <a class="text-link" href="/start-here/what-is-loopctl/">Walk through it line by line →</a>
           </div>
           <div class="code-block" role="img" aria-label="A twenty-line loopctl agent against a real self-hosted model">
             <div class="code-line"><span class="kw">use</span> loopctl::engine::BareLoop;</div>
@@ -244,31 +244,31 @@ const ideas = [
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-eyebrow">III. The big idea</div>
-            <h2 class="section-title">A brain that decides, <em>hands that act.</em></h2>
+            <div class="section-eyebrow">III. Architecture</div>
+            <h2 class="section-title">A pure core that decides, <em>a driver that acts.</em></h2>
             <p class="section-deck">
-              The engine splits in two at a strict border. The brain — LoopMachine — is pure data: it
-              never touches the network. The hands — BareLoop — do whatever the brain asked, then
-              report back, with middleware, hooks, observers and managers standing guard over
-              everything they touch. Hover any band to see it light up.
+              The engine splits in two at a strict border. The core, LoopMachine, is pure data: it
+              never touches the network. The driver, BareLoop, executes what the core decided and
+              reports back. Middleware, hooks, observers, and managers watch everything the driver
+              touches. Hover a band to highlight it.
             </p>
           </div>
         </div>
 
         <div class="idea-panel">
-          <svg class="idea-svg" viewBox="0 0 880 820" role="img" aria-label="One brain, two hands, a full staff: the LoopMachine decides, the BareLoop hands act, middleware, hooks, observers and managers stand guard, and model providers form the world.">
+          <svg class="idea-svg" viewBox="0 0 880 820" role="img" aria-label="One core and one driver, with guardrails: the LoopMachine decides, the BareLoop driver acts, middleware, hooks, observers, and managers supervise them, and model providers form the outside world.">
             <defs>
               <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
                 <path class="flow-arrow" d="M0,0 L8,4 L0,8 Z" />
               </marker>
             </defs>
 
-            <text class="diag-title" x="440" y="56">One brain. Two hands. <tspan class="diag-title-em">A full staff.</tspan></text>
-            <text class="diag-subtitle" x="440" y="86">how loopctl runs an agent — every moving piece, one picture</text>
+            <text class="diag-title" x="440" y="56">One core, one driver, <tspan class="diag-title-em">and guardrails.</tspan></text>
+            <text class="diag-subtitle" x="440" y="86">how loopctl runs an agent: every moving piece in one picture</text>
 
-            <g class="diag" id="cluster-brain">
+            <g class="diag" id="cluster-core">
               <rect class="cluster-box" x="30" y="130" width="300" height="310" rx="6" />
-              <text class="cluster-title" x="180" y="170">The brain</text>
+              <text class="cluster-title" x="180" y="170">The core</text>
               <text class="cluster-sub" x="180" y="194">LoopMachine · pure data · no I/O</text>
               <g class="mini">
                 <rect x="48" y="220" width="264" height="44" rx="4" />
@@ -285,10 +285,10 @@ const ideas = [
               <text class="cluster-foot" x="180" y="418">testable with no mocks</text>
             </g>
 
-            <g class="diag" id="cluster-hands">
+            <g class="diag" id="cluster-driver">
               <rect class="cluster-box" x="550" y="130" width="300" height="310" rx="6" />
-              <text class="cluster-title" x="700" y="170">The hands</text>
-              <text class="cluster-sub" x="700" y="194">BareLoop · the driver · all I/O</text>
+              <text class="cluster-title" x="700" y="170">The driver</text>
+              <text class="cluster-sub" x="700" y="194">BareLoop · executes steps · all I/O</text>
               <g class="mini">
                 <rect x="568" y="220" width="264" height="44" rx="4" />
                 <text x="700" y="247">streams from the model</text>
@@ -299,23 +299,23 @@ const ideas = [
               </g>
               <g class="mini">
                 <rect x="568" y="344" width="264" height="44" rx="4" />
-                <text x="700" y="371">reports back — never decides</text>
+                <text x="700" y="371">reports back, never decides</text>
               </g>
-              <text class="cluster-foot" x="700" y="418">pausable — save the brain mid-run</text>
+              <text class="cluster-foot" x="700" y="418">pausable: save the core mid-run</text>
             </g>
 
             <g class="flow flow-protocol">
               <rect class="flow-chip" x="334" y="196" width="212" height="32" rx="6" />
-              <text class="flow-label" x="440" y="217">a step — “do this next”</text>
+              <text class="flow-label" x="440" y="217">a step: “do this next”</text>
               <path class="flow-path" d="M 334 230 C 396 230, 484 242, 546 242" />
               <path class="flow-path return" d="M 546 338 C 484 338, 396 350, 334 350" />
               <rect class="flow-chip" x="334" y="354" width="212" height="32" rx="6" />
-              <text class="flow-label" x="440" y="375">the result — what happened</text>
+              <text class="flow-label" x="440" y="375">the result: what happened</text>
             </g>
 
             <g class="diag">
               <rect class="rail-box" x="30" y="500" width="820" height="115" rx="6" />
-              <text class="rail-header" x="440" y="534">the guardrails — opt-in machinery</text>
+              <text class="rail-header" x="440" y="534">the guardrails: all opt-in</text>
               <g class="g-chip">
                 <rect x="45" y="548" width="188" height="52" rx="4" />
                 <text class="g-chip-name" x="139" y="571">middleware</text>
@@ -340,7 +340,7 @@ const ideas = [
 
             <g class="diag">
               <rect class="rail-box" x="30" y="680" width="820" height="95" rx="6" />
-              <text class="rail-header" x="440" y="712">the world — bring any model</text>
+              <text class="rail-header" x="440" y="712">the world: bring any model</text>
               <g class="g-chip">
                 <rect x="40" y="726" width="94" height="32" rx="4" />
                 <text class="g-chip-name" x="87" y="746">openai</text>
@@ -379,8 +379,8 @@ const ideas = [
               <path class="flow-path" d="M 700 440 L 700 492" />
               <text class="flow-annotation" x="712" y="470">tool calls &amp; events</text>
               <path class="flow-path return" d="M 830 440 C 866 490, 866 625, 842 676" />
-              <text class="flow-annotation" transform="rotate(90 872 560)" x="872" y="560">model streams — the world answers</text>
-              <text class="flow-steps sub" x="440" y="806">the brain never touches the world — the hands never decide</text>
+              <text class="flow-annotation" transform="rotate(90 872 560)" x="872" y="560">model streams: the world answers</text>
+              <text class="flow-steps sub" x="440" y="806">the core never touches the world · the driver never decides</text>
             </g>
           </svg>
         </div>
@@ -389,11 +389,11 @@ const ideas = [
           <li>
             <span class="payoff-num">i.</span>
             <div>
-              <h3>Test the brain with no mocks</h3>
+              <h3>Test the core with no mocks</h3>
               <p>
-                Pure data in, pure data out. To check “after three identical tool results, does it
-                detect a loop?” you feed a machine results and read what it says — no fake network,
-                no flaky tests.
+                Pure data in, pure data out. To test whether three identical tool results trigger
+                loop detection, you feed the machine results and read its decision. No fake
+                network, no unreliable tests.
               </p>
             </div>
           </li>
@@ -402,24 +402,24 @@ const ideas = [
             <div>
               <h3>Pause a run, resume it elsewhere</h3>
               <p>
-                The brain serializes. Take a running agent, turn it into JSON, store it anywhere,
-                and put it into a fresh body later — on another machine if you like.
+                The core serializes. Take a running agent, turn it into JSON, store it anywhere,
+                and load it into a fresh process later, on another machine if needed.
               </p>
             </div>
           </li>
           <li>
             <span class="payoff-num">iii.</span>
             <div>
-              <h3>Swap providers behind the model's back</h3>
+              <h3>Swap providers without touching the engine</h3>
               <p>
-                The brain never learns who the model is. The hands speak to it through one small
-                trait, so OpenAI becomes a local Ollama and nothing upstream notices.
+                The core never knows which model it is talking to. The driver speaks through one
+                small trait, so OpenAI can become a local Ollama with no change upstream.
               </p>
             </div>
           </li>
         </ol>
         <div class="idea-foot">
-          <a class="text-link" href="/start-here/the-big-idea/">the big idea, in full →</a>
+          <a class="text-link" href="/start-here/the-big-idea/">Engine architecture, in full →</a>
         </div>
       </div>
     </section>
@@ -428,12 +428,13 @@ const ideas = [
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-eyebrow">IV. Safety, in the box</div>
-            <h2 class="section-title">Long runs die of small failures. <em>These are the antidotes.</em></h2>
+            <div class="section-eyebrow">IV. Safety systems</div>
+            <h2 class="section-title">Long runs fail in small ways. <em>These systems catch them.</em></h2>
             <p class="section-deck">
-              The hard part of an agent is not the model — it is everything around it: the loop, the tools, the failures, the memory.
-              Every system below is opt-in, composable, and documented to the threshold — each one
-              has a page in the knowledge base explaining exactly when it fires and what it costs.
+              The hard part of an agent is not the model. It is everything around it: the loop,
+              the tools, the failures, the memory. Every system below is opt-in and composable,
+              and each one has a page in the knowledge base stating exactly when it fires and
+              what it costs.
             </p>
           </div>
         </div>
@@ -462,8 +463,8 @@ const ideas = [
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-eyebrow">V. The five ideas</div>
-            <h2 class="section-title">What the crate believes, <em>in five lines.</em></h2>
+            <div class="section-eyebrow">V. Principles</div>
+            <h2 class="section-title">Design principles, <em>in five lines.</em></h2>
           </div>
         </div>
         <ol class="ideas-list">
@@ -472,7 +473,7 @@ const ideas = [
               <li>
                 <span class="idea-num">{['i', 'ii', 'iii', 'iv', 'v'][i]}.</span>
                 <div>
-                  <strong>{idea.name}</strong> — {idea.desc}
+                  <strong>{idea.name}</strong>: {idea.desc}
                 </div>
               </li>
             ))
@@ -483,7 +484,7 @@ const ideas = [
 
     <div class="wrap">
       <div class="providers-strip">
-        <div class="providers-label">bring your own model</div>
+        <div class="providers-label">Bring your own model</div>
         <p class="providers-row">
           {['OpenAI', 'Anthropic', 'Google Gemini', 'AWS Bedrock', 'Azure OpenAI', 'Ollama', 'DeepSeek', 'Moonshot', 'xAI Grok', 'Z.ai'].map(
             (p) => (
@@ -492,7 +493,7 @@ const ideas = [
               </span>
             )
           )}
-          <em>or implement one trait — <code>ApiClient</code> — and bring your own.</em>
+          <em>or implement one trait, <code>ApiClient</code>, and bring your own.</em>
         </p>
       </div>
     </div>
@@ -530,14 +531,14 @@ const ideas = [
           <div class="col-block">
             <h4>License</h4>
             <p>
-              Dual-licensed under <em>MIT OR Apache-2.0</em>. Found a mistake on this site? The
-              knowledge base has an issue tracker — corrections are welcome and credited.
+              Dual-licensed under <em>MIT OR Apache-2.0</em>. Found a mistake on this site? Open
+              an issue in the site repository. Corrections are welcome and credited.
             </p>
           </div>
         </div>
         <div class="colophon-foot">
           <span>loopctl · v0.6.0</span>
-          <p class="colophon-pipeline">— Dream · Create · Harness —</p>
+          <p class="colophon-pipeline">Astro · Starlight · Pagefind</p>
           <span>© 2026 dch-labs</span>
         </div>
       </div>
@@ -1192,8 +1193,8 @@ const ideas = [
     transition: stroke 0.25s;
   }
 
-  .idea-svg #cluster-brain:hover ~ .flow-protocol .flow-chip:first-of-type,
-  .idea-svg #cluster-hands:hover ~ .flow-protocol .flow-chip:last-of-type {
+  .idea-svg #cluster-core:hover ~ .flow-protocol .flow-chip:first-of-type,
+  .idea-svg #cluster-driver:hover ~ .flow-protocol .flow-chip:last-of-type {
     stroke: var(--ink);
   }
 
@@ -1327,9 +1328,9 @@ const ideas = [
     transition: fill 0.25s;
   }
 
-  .idea-svg #cluster-brain:hover ~ .flow-protocol .flow-path:not(.return),
-  .idea-svg #cluster-hands:hover ~ .flow-protocol .flow-path.return,
-  .idea-svg #cluster-hands:hover ~ .flow-io .flow-path {
+  .idea-svg #cluster-core:hover ~ .flow-protocol .flow-path:not(.return),
+  .idea-svg #cluster-driver:hover ~ .flow-protocol .flow-path.return,
+  .idea-svg #cluster-driver:hover ~ .flow-io .flow-path {
     stroke: var(--ink);
     stroke-width: 2;
   }
@@ -1338,20 +1339,20 @@ const ideas = [
     fill: context-stroke;
   }
 
-  .idea-svg #cluster-brain:hover ~ .flow-protocol .flow-label:first-of-type,
-  .idea-svg #cluster-hands:hover ~ .flow-protocol .flow-label:last-of-type,
-  .idea-svg #cluster-hands:hover ~ .flow-io .flow-annotation {
+  .idea-svg #cluster-core:hover ~ .flow-protocol .flow-label:first-of-type,
+  .idea-svg #cluster-driver:hover ~ .flow-protocol .flow-label:last-of-type,
+  .idea-svg #cluster-driver:hover ~ .flow-io .flow-annotation {
     fill: var(--ink);
   }
 
-  .idea-svg #cluster-brain:hover .cluster-box,
-  .idea-svg #cluster-hands:hover .cluster-box {
+  .idea-svg #cluster-core:hover .cluster-box,
+  .idea-svg #cluster-driver:hover .cluster-box {
     stroke: var(--ink);
     fill: var(--bg-2);
   }
 
-  .idea-svg #cluster-brain:hover .mini rect,
-  .idea-svg #cluster-hands:hover .mini rect {
+  .idea-svg #cluster-core:hover .mini rect,
+  .idea-svg #cluster-driver:hover .mini rect {
     stroke: var(--ink);
   }
 

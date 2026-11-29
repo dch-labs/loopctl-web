@@ -8,7 +8,7 @@ This file holds your default recovery strategy: it retries recoverable failures 
 
 You build it with `ExponentialBackoffRecovery::new(max_retries)`, which starts at a base delay of 100ms and a max delay of 30s. Tune either with the `with_base_delay` and `with_max_delay` builders.
 
-Your delay formula is `base × 2^attempt`, clamped to max, and every step saturates so absurd attempt numbers cannot overflow.
+Your delay formula is `base × 2^attempt`, clamped to max, and every step saturates so extreme attempt numbers cannot overflow.
 
 ## Behavior notes
 

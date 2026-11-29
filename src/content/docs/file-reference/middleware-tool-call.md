@@ -10,7 +10,7 @@ You build it with `ToolCallMiddleware::new(registry)`, which stores an `Arc<Tool
 
 ## Behavior notes
 
-A registry miss becomes the soft error `Tool not found: x. Available: ...`, which is the exact shape `UnknownToolMiddleware` detects in order to append suggestions.
+A registry miss becomes the soft error `Tool not found: x. Available: ...`, which is the exact shape `UnknownToolMiddleware` detects when it appends suggestions.
 
 Panic containment wraps the call as `AssertUnwindSafe(tool.call(...)).catch_unwind()`, raced against your cancel signal. A panic becomes a soft error naming the tool and message, so your pipeline never hard-fails from a tool panic.
 

@@ -27,9 +27,9 @@ Returning `None` means your hook has no opinion. Here is what a `HookAction` can
 
 - **`Allow`** is an explicit allow, and evaluation continues, so later hooks still run.
 - **`Block { reason }`** stops the call. It does not run, and the reason becomes a soft error your model reads.
-- **`Ask { message }`** needs human confirmation, and it has three possible destinies, listed in order of capability.
+- **`Ask { message }`** needs human confirmation, and it has three possible outcomes, listed in order of capability.
 
-The three destinies:
+The three outcomes:
 
 1. A resolver is installed (0.4.0). The run parks at the pre-execution boundary, because the [ask channel](/safety/approvals/) mints a `PendingAsk` and races the resolver against the cancel signal and the ask deadline. The run resumes on the answer, so an unattended run can wait for a webhook.
 
@@ -43,9 +43,9 @@ For pre-tool-use, the first non-Allow decision wins. That first `Block` or `Ask`
 
 An explicit `Allow` never short-circuits, so a later hook can still block.
 
-## Compaction gets more than a yes or no
+## Compaction results
 
-For compaction, `CompactResult` is richer than a yes/no:
+For compaction, `CompactResult` is richer than a binary decision:
 ```rust
 CompactResult {
     abort: bool,                       // veto this compaction pass entirely
@@ -68,17 +68,17 @@ The injected turn spends from the run's own `max_turns` budget and continues its
 
 The `origin` is a hook-declared id. It rides the `loopctl.hook_followup` signal event so a trace names the hook that extended the run, never the prompt content.
 
-Exactly one follow-up per run, and only after a clean end. A failed or cancelled run consults nobody.
+Exactly one follow-up per run, and only after a clean end. Failed and cancelled runs never trigger the consult.
 
 Added in 0.5.0.
 
 ## Hooks are synchronous by contract
 
-Do no IO, no network, and no heavy work inside a hook. A hook should block a tool by pattern-matching its name and input, not by looking things up remotely.
+Do no IO, no network, and no heavy work inside a hook. A hook should block a tool by pattern-matching its name and input, not by remote lookups.
 
 Do async work eagerly at registration time instead, or keep a local cache.
 
-### Three precise corners of the executor
+### Four executor details
 
 - **`Some(Allow)` is skipped, not short-circuited.** The walk continues past an explicit Allow so your later safety hooks still get their say. Only a `Block` or `Ask` result stops it, because first non-Allow decision wins and an Allow is not a decision.
 
@@ -118,7 +118,7 @@ The engine consults your executor exactly when you would expect. Pre-tool runs b
 
 ### AutoCommitHook: a git trail of agent edits
 
-`AutoCommitHook` tracks the `file_path` values touched by configured tools, which defaults to `Write` and `Edit`. At run end it stages those files and commits them. It really runs `git`, and each call is bounded to 30 seconds and killed on expiry.
+`AutoCommitHook` tracks the `file_path` values touched by configured tools, which defaults to `Write` and `Edit`. At run end it stages those files and commits them. It runs `git`, and each call is bounded to 30 seconds and killed on expiry.
 
 ```rust
 let hook = AutoCommitHook::new();   // or with_config(AutoCommitConfig { ... })
@@ -169,7 +169,7 @@ ConfirmationHook::new(vec!["Bash".into()], Arc::new(TerminalPrompt))
 
 For your listed tools, your handler answers yes or no, and no becomes `Block("User denied permission")`.
 
-The framework never reads stdin and it adds no timeout, so both of those are your handler's business.
+The framework never reads stdin and it adds no timeout, so both of those are your handler's responsibility.
 
 ### LoggingHook: see the events
 

@@ -10,12 +10,12 @@ Only certain moves (**transitions**) between your states are allowed. Everything
 
 That sounds abstract, so here is the whole idea in one familiar object: a **turnstile** (the waist-high gate at a stadium).
 
-It has two states: *locked* and *unlocked*. It understands two events: *coin* and *push*.
+It has two states: *locked* and *unlocked*. It accepts two events: *coin* and *push*.
 
 | Current state | Event | New state | What happens |
 |---|---|---|---|
 | locked | coin | unlocked | it clicks open |
-| locked | push | locked | it refuses (that's the point) |
+| locked | push | locked | it refuses (that is the point) |
 | unlocked | push | locked | one person passes, it re-locks |
 | unlocked | coin | unlocked | extra coin, no harm |
 
@@ -23,13 +23,13 @@ Notice what your table forbids: there is no row where pushing a locked gate lets
 
 **That is the value: if you can name every situation, you can prove you handle every situation.**
 
-loopctl's engine brain ([`LoopMachine`](/engine/state-machine/)) is a state machine of yours. This page explains why your agent loop is a natural fit for the pattern.
+loopctl's engine core ([`LoopMachine`](/engine/state-machine/)) is a state machine. This page explains why your agent loop is a natural fit for the pattern.
 
 It also shows what the pattern buys you once it is there.
 
 ## Why an agent loop is a state machine
 
-Watch what your run actually does. It sends your conversation to the model and **waits for the reply**. It runs your tools and **waits for the results**.
+Watch what your run does. It sends your conversation to the model and **waits for the reply**. It runs your tools and **waits for the results**.
 
 Sometimes it shrinks your conversation and **waits for that to finish**. Eventually it **ends**.
 
@@ -53,7 +53,7 @@ That loop can represent nonsense like "waiting for tools and finished". Every co
 
 ## The loopctl machine
 
-The brain's states, in code:
+The core's states, in code:
 
 ```rust
 pub enum MachineState {
@@ -67,7 +67,7 @@ pub enum MachineState {
 
 And now your full set of moves. Read down the left: what happened, a **feed**, which is your shell reporting a result.
 
-Your brain reacts according to the state it was in:
+The core reacts according to the state it was in:
 
 | Was in | Feed: "here's the model's reply" | Feed: "here are the tool results" | Feed: "compaction finished" |
 |---|---|---|---|
@@ -77,17 +77,17 @@ Your brain reacts according to the state it was in:
 | `AwaitingCompaction` | *(illegal)* | *(illegal)* | → `Start`, or **`Terminal(Failed)`** if nothing was shaved |
 | `Terminal` | ignored — terminal is forever | ignored | ignored |
 
-Your "illegal" cells are where the pattern earns its keep. A tool result can only be fed to a brain that is `AwaitingTools`.
+Your "illegal" cells are where the pattern pays off. A tool result can only be fed to a core that is `AwaitingTools`.
 
-A driver bug of yours that tried to feed a model reply into a brain awaiting tools is not silently mis-filed.
+A driver bug of yours that tried to feed a model reply into a core awaiting tools is not silently mis-filed.
 
 It is a contract violation your design makes visible, because the feed does not match the state.
 
-Two more pieces of vocabulary, because they carry weight for you:
+Two more pieces of vocabulary, because they carry weight:
 
 - **Terminal is one-way.** `Terminal(Completed | Cancelled | MaxTurnsExceeded | Failed)` has no outgoing transitions.
 
-- A saved-and-restored finished run of yours still knows it finished, and you cannot accidentally revive it. In the turnstile, "unlocked" is reachable again.
+- A saved-and-restored finished run still reports itself as finished, and you cannot accidentally revive it. In the turnstile, "unlocked" is reachable again.
 
 - In your agent run, "done" is not, and your machine enforces it. **Asking is not a transition.**
 
@@ -99,7 +99,7 @@ Two more pieces of vocabulary, because they carry weight for you:
 
 The `Start` / `AwaitingModel` branch of your `next_step` is a fixed chain of comparisons where the first hit wins.
 
-Every one of them is plain integer arithmetic. There are no floats anywhere in your brain:
+Every one of them is plain integer arithmetic. There are no floats anywhere in the core:
 
 ```text
 1. cancelled flag set?                       → Done(Cancelled)
@@ -124,17 +124,17 @@ Three details inside those lines:
 
 On the exit side, each of your terminal outcomes maps to at most one error through `to_loop_error()`.
 
-`Completed` maps to `None`, `Cancelled` to `LoopError::Cancelled`, `MaxTurnsExceeded` to its variant, and `Failed { error }` to the error it was born with.
+`Completed` maps to `None`, `Cancelled` to `LoopError::Cancelled`, `MaxTurnsExceeded` to its variant, and `Failed { error }` to the error it carries.
 
 The mapping is total, so your shell never has to interpret an outcome, only translate it.
 
-## A two-turn run, walked through the machine
+## A two-turn run through the machine
 
 Your user asks "summarize this folder," and your model needs one tool call:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Start: run() — user input<br/>written to the scratchpad
+    [*] --> Start: run() — user input<br/>written to pending
     Start --> AwaitingModel: step "CallLLM" is executed
     AwaitingModel --> AwaitingTools: feed: reply contains<br/>one tool call
     AwaitingTools --> Start: feed: tool result recorded
@@ -143,7 +143,7 @@ stateDiagram-v2
     Terminal --> [*]
 ```
 
-Every arrow is either a step, your brain instructing and your shell acting, or a feed, your shell reporting. Six transitions, the whole run.
+Every arrow is either a step, the core instructing and the driver acting, or a feed, the driver reporting. Six transitions, the whole run.
 
 When something goes wrong mid-run you can point at the exact arrow where it happened. That is what the pattern does for your debuggability.
 
@@ -153,7 +153,7 @@ The two-turn walk skipped the interesting states. Here is your run that compacts
 
 | # | State | What happens | New state |
 |---|---|---|---|
-| 1 | `Start` | feed `accept_input("fix the failing tests")` — scratchpad seeded | `Start` |
+| 1 | `Start` | feed `accept_input("fix the failing tests")` — pending seeded | `Start` |
 | 2 | `Start` | step `CallLLM(0)` runs; feed `model_response` (2 tool calls) — both names known, classified pending | `AwaitingTools(0)` |
 | 3 | `AwaitingTools(0)` | step `CallTools` runs; feed `tool_results` — **the only feed that consumes `pending_tools`** | `Start` |
 | 4 | `Start` | `next_step`: estimate now past 80% of the window → `Compact(ThresholdExceeded)` | `AwaitingCompaction` |
@@ -167,15 +167,15 @@ The next `next_step` returns `Done(Cancelled)`, and the exit door salvages the c
 
 Completed turns commit and only the in-flight exchange drops, as of 0.4.0. Two more edge behaviors are worth knowing from this table:
 
-- **Row 4's darker twin:** had your compaction pass shaved nothing, meaning `after >= before`, the feed itself ends your run as `Terminal(Failed(ContextExceeded))`.
+- **Row 4's failure case:** had your compaction pass shaved nothing, meaning `after >= before`, the feed itself ends your run as `Terminal(Failed(ContextExceeded))`.
 
 - It does that rather than let rows 4 and 5 repeat forever. Your no-progress guard lives inside the feed.
 
-- **Row 5's sibling:** a pass that did not rewrite anything feeds `compaction_noop` instead, and both your buffers are left untouched.
+- **Row 5's counterpart:** a pass that did not rewrite anything feeds `compaction_noop` instead, and both your buffers are left untouched.
 
-- Feeding your unchanged conversation through `compaction_result` would glue a half-finished scratchpad into permanent history mid-run.
+- Feeding your unchanged conversation through `compaction_result` would commit a half-finished `pending` into permanent history mid-run.
 
-- The two feeds exist precisely to make that mistake unexpressable for you.
+- The two feeds exist precisely to make that mistake inexpressible.
 
 ## What the pattern buys, concretely
 
@@ -199,7 +199,7 @@ Nobody else in your codebase needs to make those calls, or gets to.
 
 **4. Impossible situations cannot assemble quietly.** You cannot dispatch tools while awaiting a model reply.
 
-You cannot glue a half-finished run into permanent history without passing through the one commit point. Bugs that would require an "impossible" configuration cannot occur, because your configuration cannot be expressed.
+You cannot commit a half-finished run to permanent history without passing through the one commit point. Bugs that would require an "impossible" configuration cannot occur, because your configuration cannot be expressed.
 
 ## Where else the pattern appears in loopctl
 
@@ -207,7 +207,7 @@ Once you see it, the shape is everywhere in your codebase, because it is the nat
 
 | State machine | States | Page |
 |---|---|---|
-| The engine brain | `Start / AwaitingModel / AwaitingTools / AwaitingCompaction / Terminal` | [the state machine](/engine/state-machine/) |
+| The engine core | `Start / AwaitingModel / AwaitingTools / AwaitingCompaction / Terminal` | [the state machine](/engine/state-machine/) |
 | Model fallback breaker | `Primary / Fallback / Recovering` | [fallback](/safety/fallback/) |
 | Per-tool circuit breaker | `Closed / Open / HalfOpen` | [tool health](/safety/tool-health/) |
 | Stream assembly | open slots per lane (text / tool / thinking) | [stream events](/core-data/stream-events/) |
@@ -218,8 +218,8 @@ All of them share the turnstile's virtues: your named situations, your listed mo
 
 - [Sans-IO](/principles/sans-io/): the pattern this one lives inside.
 
-- [The state machine](/engine/state-machine/): every rule of your brain, in detail.
+- [The state machine](/engine/state-machine/): every rule of the core, in detail.
 
 - [The driver loop](/engine/driver-loop/): the shell that drives your transitions.
 
-- [Circuit breakers](/principles/circuit-breakers/): the pattern as applied to your failing things.
+- [Circuit breakers](/principles/circuit-breakers/): the pattern as applied to your failing dependencies.

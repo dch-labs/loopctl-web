@@ -28,7 +28,7 @@ flowchart LR
 
 - **Profile deep-merge.** Your manifest can carry base settings plus named profiles. Resolving with a profile name merges that profile over the base, where maps merge per-key and sequences and scalars replace. Those are the usual deep-merge rules, applied recursively.
 
-- **`${VAR}` interpolation.** Environment references in your string values resolve through an `EnvResolver`. The default reads real env vars, and `EnvMap::from_pairs([...])` is the injectable alternative for your tests. An unresolved variable is a loud error naming the reference, and never an empty string.
+- **`${VAR}` interpolation.** Environment references in your string values resolve through an `EnvResolver`. The default reads real env vars, and `EnvMap::from_pairs([...])` is the injectable alternative for your tests. An unresolved variable is a clear error naming the reference, and never an empty string.
 
 **Validation** runs semantic checks over the resolved result with span-bearing errors. Each message names the field and where it came from, meaning which file section and which profile layer, rather than only saying "invalid."
 
@@ -61,7 +61,7 @@ Your `budgets` stanza maps into the [budget gate](/safety/budget-gate/)'s `Budge
 
 A `cost_usd` key deliberately maps to nothing, because no price table is consulted and so cost has no line. An unparseable `duration` disables your wall-clock line with a warn rather than guessing.
 
-The `EnvResolver` seam is the determinism story for manifests. Resolve the same document against an `EnvMap` and your resolved result, plus its `config_hash`, is byte-identical everywhere.
+The `EnvResolver` seam is what makes manifests deterministic. Resolve the same document against an `EnvMap` and your resolved result, plus its `config_hash`, is byte-identical everywhere.
 
 ## Related pages
 

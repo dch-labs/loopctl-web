@@ -28,6 +28,6 @@ Only a history with no pair-safe cut at all keeps the count-based default.
 
 The budgeted variant also pulls `Durable` receipts within the landing's budget, through `durable_pull_indices_within_budget` (0.4.1). Newest pairs ride first, and a pair too costly to fit is skipped. The walk is occurrence-aware, so a reused call id pairs with its own exchange, and the truncating terminal and both summarizers share it.
 
-Even your no-change paths filter orphaned lone results and report the savings honestly.
+Even your no-change paths filter orphaned lone results and report the savings accurately.
 
 For the deep dive, see [Compaction](/engine/compaction/).

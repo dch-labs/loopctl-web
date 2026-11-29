@@ -8,7 +8,7 @@ Reasoning fidelity keeps a model's thinking alive across tool turns. A reasoning
 
 Drop it, and your model re-reasons from scratch or the provider refuses the request. Added in 0.6.0. Source: `src/provider/gemini.rs`, `src/provider/bedrock.rs`, `src/message.rs`.
 
-You get this for free when you keep whole `Message` objects in your history. The engine does that already. Read on to see which fields carry the tokens and what each provider does with them.
+You get this behavior automatically when you keep whole `Message` objects in your history. The engine does that already. Read on to see which fields carry the tokens and what each provider does with them.
 
 ## What rides on the parts
 
@@ -50,7 +50,7 @@ Four rules hold on every dialect you use.
 3. Foreign state answers one way. A part carrying both a signature and a redacted payload is out of contract, and each dialect picks its half and pins the choice with a test.
 4. The redaction middleware cannot touch this lane. It scrubs your tool output text, and thinking fields ride on conversation parts.
 
-Rule 4 has a sharp edge. A tool that echoes a signature's bytes in its output has that echo scrubbed, because the entropy heuristic hunts exactly those bytes. The conversation's own fields still ride untouched.
+Rule 4 has one edge case. A tool that echoes a signature's bytes in its output has that echo scrubbed, because the entropy heuristic targets exactly those bytes. The conversation's own fields still ride untouched.
 
 ## Gotchas
 

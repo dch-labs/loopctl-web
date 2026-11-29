@@ -24,7 +24,7 @@ It also covers pre and post compact, which is where you get veto plus merged gui
 
 ## Behavior notes
 
-`on_turn_end` fires twice for a tool-carrying turn, once for the LLM phase and once for the tool phase, with disjoint durations. Soft tool errors do not flip `success` on you.
+`on_turn_end` fires twice for a tool-carrying turn, once for the LLM phase and once for the tool phase, with disjoint durations. Soft tool errors do not flip `success`.
 
 `on_tool_call_received` fires for pre-answered unknown-tool calls too, and that is their only event.
 

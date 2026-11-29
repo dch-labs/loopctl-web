@@ -4,7 +4,7 @@ sidebar:
   order: 5
 ---
 
-Your networks hiccup. Servers get overloaded. Streams die halfway in the middle of a turn. The question is never whether to retry.
+Your networks fail briefly. Servers get overloaded. Streams end halfway through a turn. The question is never whether to retry.
 
 It is when, how many times, and what to do when everyone retries at once.
 
@@ -16,7 +16,7 @@ It maps them onto loopctl's actual retry ladders.
 
 Suppose your request fails because the server is briefly overloaded. The naive response is to retry at once.
 
-But if a hundred of your clients all failed at once, they all retry at once: a synchronized wall of requests landing on the very server that said "stop".
+But if a hundred of your clients all failed at once, they all retry at once: a synchronized burst of requests landing on the server that refused the load.
 
 Each retry fails, each client retries again, and the failure becomes self-sustaining. The names for this are **thundering herd** and **retry storm**.
 
@@ -43,11 +43,11 @@ attempt 3 → wait  400 ms
 attempt 4 → wait  800 ms   ...capped at 10 s
 ```
 
-Why exponential rather than fixed or linear? Each retry of yours that fails carries information: "the problem outlasted my last wait."
+Exponential backoff beats fixed or linear backoff because each retry of yours that fails carries information: "the problem outlasted my last wait."
 
 Doubling responds to that information. If the outage lasts 30 seconds, you want your waits to span 0.1 to 10 s in a handful of attempts.
 
-You do not want them crawling there linearly over fifty. And the **cap** exists because the opposite failure mode is worse than stopping.
+You do not want them growing there linearly over fifty. And the **cap** exists because the opposite failure mode is worse than stopping.
 
 A client that waits unboundedly is a client that hangs. loopctl's caps are 10 s in your stream-transport ladder.
 
@@ -67,7 +67,7 @@ delay = base × 2ⁿ × (1 + f),   f uniform in [−0.1, +0.1]
 
 Your first retry now lands somewhere in 90 to 110 ms, the next somewhere in 180 to 220 ms.
 
-Within a few attempts your herd has smeared across the timeline and the synchronized wave is gone.
+Within a few attempts your retries have spread across the timeline and the synchronized wave is gone.
 
 Ten percent is enough for that job while keeping the exponential shape clearly visible in your logs.
 
@@ -81,7 +81,7 @@ flowchart LR
     end
 ```
 
-Without jitter every client marches the same staircase. With jitter, clients smear across the staircase's steps.
+Without jitter every client follows the same staircase. With jitter, clients spread across the staircase's steps.
 
 ## loopctl's ladders, with their numbers
 
@@ -106,7 +106,7 @@ It becomes a `RateLimitEscalation` that the [fallback breaker](/safety/fallback/
 
 Your ladder also honors `Retry-After`, the server's own "wait this long" header, whenever it is present.
 
-That hint is capped at 60 s. The server knows its load better than any formula.
+That hint is capped at 60 s. The server measures its own load better than any formula does.
 
 **Tool retries are yours, model retries are the engine's.** Retrying a model call is cheap and safe: worst case you paid for some regenerated text.
 
@@ -140,11 +140,11 @@ It is plus or minus 10% of a doubling number, so your smear grows with the delay
 
 Note your timeout middleware's difference in kind too. It does not wait and retry.
 
-It re-runs with a doubled deadline. Your bet is "the tool is slow, not dead," which longer patience can win.
+It re-runs with a doubled deadline. Your bet is that the tool is slow rather than broken, which longer patience can win.
 
 ## The transport ladder, step by step
 
-What actually happens when a streaming attempt fails, in order:
+What happens when a streaming attempt fails, in order:
 
 1. **Classify.** Was your error retryable at all? `ApiError::is_retryable` says yes for 5xx, timeouts and transport failures, and no for 401, 403 and other 4xx.
 
@@ -158,9 +158,9 @@ What actually happens when a streaming attempt fails, in order:
 
 6. Emit `AttemptReset` first so everything buffered from your failed attempt is voided before the retry's fragments arrive.
 
-One special rule sits inside step 2's family for you. An attempt that has produced **zero events** fails after only `min(2, max_consecutive_timeouts)` event timeouts instead of the usual 10.
+One special rule sits inside step 2's family. An attempt that has produced **zero events** fails after only `min(2, max_consecutive_timeouts)` event timeouts instead of the usual 10.
 
-A connection that has shown nothing has nothing to lose by giving up early.
+A connection that has produced no events fails fast.
 
 ## The rate-limit ladder, counted
 
@@ -178,9 +178,9 @@ Your escalation at count 4 is the interesting rung: it stops retrying this model
 
 Up there the [fallback system](/safety/fallback/) can reroute your turn to another model entirely.
 
-Retrying harder against a service that is explicitly rationing you is never the answer.
+Retrying harder against a service that is explicitly rationing you does not help.
 
-Your ladder is built to hand the problem to a different mechanism at exactly the point where more patience stops being creditable.
+Your ladder is built to hand the problem to a different mechanism at exactly the point where more patience stops being useful.
 
 A worked timeline of both your ladders together: a turn that hits a blip, then a rate limit, with transport budget 4 and rate budget 5:
 
@@ -227,7 +227,7 @@ Total cost of your blip: about 0.3 s and two failed attempts. Had both failures 
 
 After that your ladder hands off, either to the non-streaming fallback path or upward as an error.
 
-It never becomes an infinite wait for you. Every ladder in loopctl is finite, and every finite ladder ends by **escalating honestly** rather than dying quietly.
+It never becomes an infinite wait for you. Every ladder in loopctl is finite, and every finite ladder ends by **escalating explicitly** rather than failing silently.
 
 ## Related pages
 

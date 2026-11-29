@@ -14,7 +14,7 @@ Your `ToolSafetyShield` needs `evaluate(&ShieldContext) -> SafetyDecision`, whic
 
 `RiskPattern { name, score, pattern }` matches substrings and the maximum wins. `CombinationRule { description, score, triggers }` requires all triggers in order, again with the maximum winning.
 
-`UnixShield::builder()` ships thresholds warn 0.4 and block 0.7. Use `.blank()` for non-Unix tables, remember that `with_pattern` appends, and know that `NullShield` is the feature-off no-op.
+`UnixShield::builder()` ships thresholds warn 0.4 and block 0.7. Use `.blank()` for non-Unix tables. `with_pattern` appends, and `NullShield` is the feature-off no-op.
 
 ## Behavior notes
 

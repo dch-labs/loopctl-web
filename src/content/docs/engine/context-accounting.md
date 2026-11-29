@@ -12,15 +12,15 @@ It also covers the 0.4.0 mechanisms that moved that decision from guesses toward
 
 Sources: `src/engine/bare.rs`, `src/engine/bare/prune.rs`, `src/compact.rs`, `src/provider/openai.rs`.
 
-Read this page when you hit one of three puzzles. Your provider's real context is smaller than the declared window. Your compaction triggers at the "wrong" time. Or a `ContextExceeded` arrived with a payload you believed fit.
+Read this page when you meet one of three puzzles. Your provider's real context is smaller than the declared window. Your compaction triggers at the "wrong" time. Or a `ContextExceeded` arrived with a payload you believed fit.
 
-## The words, once
+## Terms
 
 | Term | Plain meaning |
 |---|---|
 | **Declared window** | `SessionConfig::context_window` — your guess, default 200,000. |
 | **Disclosed window** | What the provider's metadata endpoint says it accepts (llama.cpp `/props`, Ollama `/api/show`). `None` when the provider discloses nothing. |
-| **Resolved window** | The one number a run actually uses: **probe over declaration**, unless you declared `0` (the deliberate opt-out, which wins). |
+| **Resolved window** | The one number a run uses: **probe over declaration**, unless you declared `0` (the deliberate opt-out, which wins). |
 | **Context figure** | The engine's current size number. Either **estimated** (pure counter) or **anchored** (a real reported `input_tokens` plus an estimated tail). |
 | **Calibration ratio** | A rolling correction (basis points, clamped `[250, 4000]`) between estimates and reported usage. Applied whenever no fresh anchor exists. |
 | **Prune** | The no-LLM reclamation pass: old tool results beyond a protected tail become `[cleared: prior tool output]` markers. Opt-in. |
@@ -32,21 +32,21 @@ The declared window is a guess your engine used to trust blindly. Since 0.4.0, a
 
 - **llama.cpp `/props`** reads `default_generation_settings.n_ctx`, **divided by `total_slots`**. A `--parallel` server splits its KV budget across slots, and the per-slot allocation is what any single request must fit.
 
-- The incident that built this: a ~140k-token run 500'd "Context size has been exceeded" against a proxy. Its real per-slot window, 65,536, was machine-readable all along.
+- The incident behind this: a roughly 140k-token run 500'd "Context size has been exceeded" against a proxy. Its real per-slot window, 65,536, was machine-readable all along.
 
 - **Ollama `/api/show`** is a POST carrying your model name, where the `context_length` key is matched by suffix. Real Ollama keys it by architecture as `llama.context_length`.
 
 - **Hosted APIs** such as OpenAI, Anthropic and Gemini disclose nothing, so the default is `None` and the declaration stands.
 
-Probes are **fail-soft**. They return `None` on timeout, HTTP error or garbage, and never a turn error you must handle.
+Probes are **fail-soft**. They return `None` on timeout, HTTP error, or unparseable data, and never a turn error you must handle.
 
-Each probe has its own 5-second deadline, so a wedged metadata endpoint costs you seconds, not the 120-second conversational read timeout.
+Each probe has its own 5-second deadline, so a stalled metadata endpoint costs you seconds, not the 120-second conversational read timeout.
 
 You read probes through the crate's bounded-body control and cache them per model epoch, and `set_model` clears the cache, so a hot-swapped model re-probes.
 
 The resolution rules:
 
-1. Probe over declaration. The disclosure is what your server will actually accept, while the declaration is your guess.
+1. Probe over declaration. The disclosure is what your server will accept, while the declaration is your guess.
 
 2. A declared `0` stays `0`, because a deliberate opt-out outranks any disclosure.
 
@@ -78,11 +78,11 @@ Compaction's reservation keeps the full sum for the post-compaction turn.
 
 When your provider reports real `input_tokens`, your prediction error feeds a rolling integer-thousandths ratio.
 
-The first report seeds it, later reports halve the distance, and the clamp to `[250, 4000]` stops an absurd report from pegging it. You apply the ratio at every estimate update, which keeps your stored figure in one scale.
+The first report seeds it, later reports halve the distance, and the clamp to `[250, 4000]` stops an extreme report from pegging it. You apply the ratio at every estimate update, which keeps your stored figure in one scale.
 
 A zero-bearing report is no usage at all, so a backend you point at `input_tokens: 0` throughout never moves it, which is byte-identical behavior.
 
-You see the ratio per update as a `loopctl.estimate.calibration` metric event and at run end through `RunEndContext.calibration_ratio_bp`. A `None` there means no ground truth ever arrived, the honest reading.
+You see the ratio per update as a `loopctl.estimate.calibration` metric event and at run end through `RunEndContext.calibration_ratio_bp`. A `None` there means no ground truth ever arrived.
 
 When the ratio moves, your installed manager's window re-syncs in converted units, so your compactor target and trigger line stay in one scale.
 
@@ -92,7 +92,7 @@ When your provider reports usable `input_tokens`, your figure becomes **`reporte
 
 The real number carries the figure, and the error surface shrinks from the whole history to the tail. The anchor:
 
-- arms only on non-zero reports, so an all-zero backend you run never anchors, which is dch's local shape,
+- arms only on non-zero reports, so an all-zero backend you run never anchors,
 
 - invalidates wherever your wire changes wholesale, meaning a compaction pass or any model change, because a different tokenizer breaks the pairing. Since 0.4.1 it also invalidates on an advertised-surface change, a steering drain that delivered guidance, or a history rewind,
 
@@ -146,7 +146,7 @@ provider rejects: "prompt too long" (is_context_overflow)
 
 The oversized-prompt matcher understands both phrasing families since 0.4.1. The hosted providers use spaced phrases like "context length" and "max tokens", while a self-hosted engine answers `context_length_exceeded` or `prepared prompt exceeds Engine max_context` in snake_case.
 
-Underscore forms cannot collide with the "context deadline exceeded" transient idioms the strict set excludes, so they joined verbatim. Without them, a local engine's 400 never armed your salvage and the run died with the raw error.
+Underscore forms cannot collide with the "context deadline exceeded" transient idioms the strict set excludes, so they joined verbatim. Without them, a local engine's 400 never armed your salvage and the run ended with the raw error.
 
 The budget is **per run**. Your turn numbers restart and the spent retry clears at run start, so a follow-up run's salvage is never denied by the prior run's.
 
@@ -156,7 +156,7 @@ If your conversation has nothing to shrink, the figure resets and the turn re-en
 
 A context with no room left for generation is not an error on the wire. The response ends at the output cap, and on thinking models it can carry a reasoning trace and nothing else.
 
-Taken as a completed turn, it used to end the run silently on a truncated thought. The engine reads that shape, a completion ending at `max_tokens` with no visible text and no tool calls, as the mirror of the reported overflow.
+Taken as a completed turn, it used to end the run silently on an unfinished thought. The engine reads that shape, a completion ending at `max_tokens` with no visible text and no tool calls, as the mirror of the reported overflow.
 
 The salvage runs against it: the truncated message is never recorded, the history compacts toward the salvage target, and the turn is reissued once.
 

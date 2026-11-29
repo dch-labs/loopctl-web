@@ -22,12 +22,12 @@ It carries the same provenance framing as passive injection.
 
 Your `provider-derived` entries are excluded unless you opt them in, and then they arrive under the stronger untrusted header.
 
-Results are ranked rather than matched, so the store's nearest entries render whether or not they lexically match your query. An empty store answers with the honest `No stored memories match "…"` line and never an empty string.
+Results are ranked rather than matched, so the store's nearest entries render whether or not they lexically match your query. An empty store answers with the explicit `No stored memories match "…"` line and never an empty string.
 
 The tool opts out of trajectory recording through `records_trajectory() -> false`, because a search tool that recorded would find its own answers next time.
 
 The engine honors that opt-out for every tool, and it resolves through the executed tool's name, so middleware redirects cannot smuggle an opted-out tool's output into your store.
 
-There is no new feature flag here, just plain `tool` plus `memory`.
+There is no new feature flag here, only plain `tool` plus `memory`.
 
 For the deep dive, see [Memory: the model searches too](/extensions/memory/#the-model-searches-too).

@@ -6,25 +6,25 @@ sidebar:
 
 An agent run can be told to stop at any instant. The user hits Ctrl-C, a watchdog times out, or a UI button says "abort". There are two ways for a program to honor that:
 
-- **Preemptive**: someone kills the work from outside, mid-sentence, whether it is ready or not.
+- **Preemptive**: someone stops the work from outside, mid-computation, whether it is ready or not.
 
 - **Cooperative**: a shared flag is raised, and the work itself checks that flag at agreed points and exits cleanly.
 
 loopctl is built entirely on the second. This page covers why cooperative is the right model for your agents, how your signal works, and what "cooperative" demands from you as a tool author.
 
-## Why not kill it outright?
+## Why not stop it immediately?
 
 Preemptive stopping is fast but blind. Your agent mid-run is often holding something half-done. It may be a tool that has written half a file, or a request that has charged an API and not recorded the answer.
 
 Or a conversation with a tool call whose result never arrived.
 
-Killing at a random instruction can leave all of those broken, and silently so.
+Stopping at a random instruction can leave all of those broken, and silently so.
 
 Cooperative cancellation moves the decision to somewhere safe. Your run keeps executing until it reaches a **checkpoint**, a moment between actions where nothing is half-done, and exits there.
 
-You lose "instantly, in the middle of anything". You gain "always at a clean boundary, and within milliseconds anyway".
+You lose "instantly, in the middle of anything". You gain "always at a clean boundary, and within milliseconds".
 
-There is also a Rust-specific reason the question comes this way: async Rust has no preemptive kill for your tasks. An async task runs only while it is being polled.
+There is also a Rust-specific reason the question comes this way: async Rust has no preemptive termination for your tasks. An async task runs only while it is being polled.
 
 Your runtime can drop a future, which abandons it at its next `await` point, but it cannot stop one mid-computation. Cooperative checkpoints are therefore not a design preference.
 
@@ -32,7 +32,7 @@ They are the only design your execution model offers. loopctl's job is to place 
 
 ## The signal, and why not a plain bool
 
-Your flag is `CancelSignal` in `src/cancel.rs`. It is shareable as an `Arc` and wraps tokio's `CancellationToken`. The obvious hand-rolled version, an `Arc<AtomicBool>`, has a classic race you would hit:
+Your flag is `CancelSignal` in `src/cancel.rs`. It is shareable as an `Arc` and wraps tokio's `CancellationToken`. The obvious custom version, an `Arc<AtomicBool>`, has a classic race you would hit:
 
 ```text
 worker:  if flag.is_cancelled() { ... }        // check: not cancelled
@@ -60,11 +60,11 @@ pub struct CancelSignal {
 }
 ```
 
-Method by method, here is what each of them actually does for you:
+Method by method, here is what each of them does for you:
 
 | Method | Behavior | The detail that matters |
 |---|---|---|
-| `cancel()` | fires the token — **idempotent**, wakes every current and future waiter | a poisoned lock is force-recovered: a panicking holder can't brick the signal |
+| `cancel()` | fires the token — **idempotent**, wakes every current and future waiter | a poisoned lock is force-recovered: a panicking holder cannot break the signal |
 | `is_cancelled()` | non-blocking poll | for checks at checkpoints |
 | `notified().await` | clones the token out under the lock (held only for the clone), then awaits the clone | the clone-and-await is the race-freedom: a cancel fired any time before or during your await resolves it |
 | `reset()` | swaps in a **brand-new** token | "un-firing" is not an operation that exists |
@@ -97,13 +97,13 @@ The exhaustive map, for when you are reasoning about a specific hang of yours. E
 | 9 | recovery backoff sleep | biased `select!` vs the sleep | no retry starts |
 | 10 | pipeline level (`dispatch_all`, the timeout layer) | checks before/after each call; layers race the signal | partial batches are discarded |
 
-Rows 2, 3, 5, 8 and 9 are races: your cancel wins instantly, mid-work. Rows 1, 6, 7 and 10 are polls: the next unit of your work never begins.
+Rows 2, 3, 5, 8, and 9 are races: your cancel wins instantly, mid-work. Rows 1, 6, 7, and 10 are polls: the next unit of your work never begins.
 
 Nothing else in your engine waits indefinitely without falling into one of these rows. That invariant is what makes "how fast does a cancel land?" answerable for you: at worst, one event poll or one await point.
 
 The result lands on your run's record as `Cancelled`, which is not `Failed`. A cancel you asked for is an expected, healthy outcome for an interactive program.
 
-Your brain records it as its own terminal state and salvages the coherent prefix. Since 0.4.0 completed turns commit, so a half-finished exchange is dropped rather than your whole conversation.
+The core records it as its own terminal state and salvages the coherent prefix. Since 0.4.0 completed turns commit, so a half-finished exchange is dropped rather than your whole conversation.
 
 The overflow family stays the discard-whole exception. Your run is logged with stop reason cancelled, so your telemetry can tell user stops from malfunctions.
 
@@ -122,7 +122,7 @@ flowchart TD
 
 Re-arming after the run observes and reports the cancellation means your cancel is never silently swallowed. One firing always produces exactly one cancelled run for you, and then your signal is fresh.
 
-Two precision notes that the guarantee rests on:
+Two precision details that the guarantee rests on:
 
 - **A cancelled turn is not recorded as a model failure.** When your error path sees `Cancelled`, it short-circuits before failure bookkeeping. Your [fallback breaker](/safety/fallback/) is not fed, and no stream-failure event fires.
 

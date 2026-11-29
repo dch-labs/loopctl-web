@@ -22,13 +22,13 @@ Call `set_memory`, `set_pipeline`, `register_observer`, and their siblings on a 
 
 Since 0.4.0, a cancel or an ordinary failure salvages the coherent prefix, which means completed turns commit and the in-flight exchange drops. Only the `ContextExceeded` family discards whole.
 
-Compaction is a commit point, because it folds the scratchpad into history. So a run that compacted and then failed leaves the compacted history behind. Do not expect "failed run means nothing changed" after mid-run compaction.
+Compaction is a commit point, because it folds `pending` into history. So a run that compacted and then failed leaves the compacted history behind. Do not expect "failed run means nothing changed" after mid-run compaction.
 
 ### 4. max_turns counts model turns, not tool calls
 
-One turn can contain many tool calls, since a whole parallel wave is one turn. The default is 200 turns, and that is a lot of work.
+One turn can contain many tool calls, since a whole parallel wave is one turn. The default is 200 turns, a large budget.
 
-### 5. User input reaches the model only through the scratchpad
+### 5. User input reaches the model only through pending
 
 Do not simplify by passing your input through custom plumbing, because you will send it twice or not at all. Your input rides `accept_input`, then `pending`, then every request via `full_history()`.
 
@@ -36,7 +36,7 @@ Do not simplify by passing your input through custom plumbing, because you will 
 
 Your trigger decisions and your post-compaction measurements must share one counter. Install it on the `ContextManager` and the driver follows it automatically.
 
-Mixing a heuristic with real tokenizer counts makes compaction chase its tail.
+Mixing a heuristic with real tokenizer counts causes the flapping.
 
 ### 7. session.runs is the recovery source after compaction
 
@@ -50,7 +50,7 @@ A panic becomes a soft error, so your model sees "tool 'x' panicked: ...". Still
 
 ### 9. Observers must pair tool events by tool_call_id
 
-Arrival order lies under parallel dispatch and retries. A `(turn, tool)` pair also lies, because two calls to one tool in one turn share it.
+Arrival order is unreliable under parallel dispatch and retries. A `(turn, tool)` pair is also unreliable, because two calls to one tool in one turn share it.
 
 ### 10. Retries re-fire everything per attempt
 
@@ -58,11 +58,11 @@ Observers, hooks, detection records, and health recordings all run per attempt, 
 
 ### 11. The name field on ToolSchema is called tool
 
-Everyone trips on this once. The field is `tool`, not `name`.
+This catches most implementors once. The field is `tool`, not `name`.
 
 ### 12. Registering two tools with the same name silently replaces the first
 
-You get a warn log and the original position is kept. If two of your tools vanished into one, check your names.
+You get a warn log and the original position is kept. If one of your tools disappeared into another, check your names.
 
 ### 13. Images do not reach providers yet
 
@@ -70,7 +70,7 @@ Your data model carries image parts end to end, but all shipped provider convert
 
 ### 14. Tools must be cancellation-safe
 
-A cancel drops your tool's future mid-flight, with no polite cleanup. Write to a temp file and rename, or use transactions.
+A cancel drops your tool's future mid-flight, with no graceful cleanup. Write to a temp file and rename, or use transactions.
 
 ## Context and compaction
 
@@ -94,7 +94,7 @@ A too-big window means real overflows, which is one overflow-salvage retry and t
 
 Nothing shrank, so the no-progress guard fires `ContextExceeded`. A veto is a decision to stop rather than to proceed.
 
-### 19. The truncator cannot shrink short but fat conversations
+### 19. The truncator cannot shrink short but large conversations
 
 Fewer than `min_messages` messages, which is 6, pass through untouched. So a 3-message conversation with 200k tokens of content reports NoAction and your run ends.
 
@@ -122,7 +122,7 @@ The profile disables `stream_usage` for compatibility, so code against `Option<U
 
 ### 23. A fallback manager whose primary differs from the client's model silently reroutes every request
 
-The manager's routing wins. Keep the names in sync, or embrace it deliberately.
+The manager's routing wins. Keep the names in sync, or configure it deliberately.
 
 ### 24. Bedrock does not support RequestOptions
 
@@ -136,7 +136,7 @@ That part is fine. Note though that a `response_format` suppresses tools for tha
 
 ### 26. Detection counts recovery attempts
 
-A flaky tool failing 3 retries looks like a repeating operation to the loop detector. Mark recoverable errors in your `ToolSignature` with `is_recoverable_error`, since the doc calls overriding it critical for exactly this reason.
+An unreliable tool failing 3 retries looks like a repeating operation to the loop detector. Mark recoverable errors in your `ToolSignature` with `is_recoverable_error`, since the doc calls overriding it critical for exactly this reason.
 
 ### 27. Loop-stop counts are window-relative
 
@@ -144,7 +144,7 @@ Enough distinct traffic between repetitions can slide them out of the window, wh
 
 ### 28. Repeated shield blocks open the tool's circuit breaker
 
-Once the breaker is open, your model sees "temporarily unavailable" from the breaker gate instead of the shield's reason. The precedence is pinned, so do not be surprised.
+Once the breaker is open, your model sees "temporarily unavailable" from the breaker gate instead of the shield's reason. The precedence is pinned, so plan for it.
 
 ### 29. Ask without a resolver becomes Block in headless sessions
 
@@ -158,7 +158,7 @@ Long sessions accumulate entries until TTL expiry. Pair it with a short TTL or w
 
 ### 31. The preserve_order feature on serde_json breaks memoize key canonicalization
 
-If that feature appears anywhere in your tree, `{"a":1,"b":2}` stops equaling `{"b":2,"a":1}`. It is rare and brutal to diagnose, so check your dependency tree.
+If that feature appears anywhere in your tree, `{"a":1,"b":2}` stops equaling `{"b":2,"a":1}`. It is rare and hard to diagnose, so check your dependency tree.
 
 ## Misc
 
@@ -168,7 +168,7 @@ Six means the original plus 5 retries, so subtract 1 for the retry count.
 
 ### 33. The engine stamps tool result ids after the pipeline
 
-Middleware cannot corrupt your model's call-and-result pairing, so stop worrying about it and do not try to fix ids yourself.
+Middleware cannot corrupt your model's call-and-result pairing, so do not try to fix ids yourself.
 
 ### 34. stream_handler never returns None
 
@@ -176,11 +176,11 @@ An unset handler yields an invisible passthrough with no retries and no timeouts
 
 ### 35. AutoCommitHook stages only recorded files
 
-It never runs `git add -A`. Default config plus a dirty tree plus no tracked tool calls gives you a `Failed` result by design, because it would rather fail loudly than commit unrelated changes.
+It never runs `git add -A`. Default config plus a dirty tree plus no tracked tool calls gives you a `Failed` result by design, because it fails loudly rather than committing unrelated changes.
 
 ### 36. Convergence detection is word overlap, not meaning
 
-Paraphrases slip through and boilerplate false-positives. That is why the default is warn-only, so do not turn on `Stop` without weighing it.
+Paraphrases slip through, and boilerplate causes false positives. That is why the default is warn-only, so do not turn on `Stop` without weighing it.
 
 ### 37. Removing a tool mid-run does not stop its in-flight calls (0.4.1)
 
@@ -210,7 +210,7 @@ An alert you write as `headroom_pct < 20` means a fifth of the window left free 
 
 ### 43. The trait-default ping spends a completion (0.5.0)
 
-`ApiClient::ping`'s default sends one minimal completion. On your own client against a metered endpoint, one probe is one bill. The four shipped clients answer on a metadata route and cost nothing.
+`ApiClient::ping`'s default sends one minimal completion. On your own client against a metered endpoint, one probe is one charge. The four shipped clients answer on a metadata route at no cost.
 
 ### 44. An unpriced model refuses an armed USD line (0.6.0)
 

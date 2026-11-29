@@ -56,9 +56,9 @@ impl ReadFile {
 tools.register(ReadFile { path: String::new() });
 ```
 
-Watch for [output caps](/safety/middleware/), because an uncapped `ReadFile` can eat your whole context window. Recipe 5 adds the cap.
+Watch for [output caps](/safety/middleware/), because an uncapped `ReadFile` can consume your whole context window. Recipe 5 adds the cap.
 
-## Recipe 3: Ctrl-C that actually stops the agent
+## Recipe 3: Ctrl-C that stops the agent
 
 ```rust
 let cancel = agent.cancel_signal();
@@ -103,7 +103,7 @@ agent.set_reflector(reflector.into());
 agent.set_recovery_strategy(ExponentialBackoffRecovery::new(3).into());
 ```
 
-## Recipe 5: A sane middleware pipeline
+## Recipe 5: A middleware pipeline
 
 ```rust
 use loopctl::middleware::*;
@@ -140,11 +140,11 @@ let mw = PermissionMiddleware::from_context()
 ## Recipe 7: Save the conversation and resume tomorrow
 
 ```rust
-// Pause: extract the brain (pure data) and serialize it.
+// Pause: extract the engine state (pure data) and serialize it.
 let machine = agent.into_machine();
 std::fs::write("agent.json", serde_json::to_vec(&machine)?)?;
 
-// Resume: give the brain a new body.
+// Resume: load the state into a fresh agent.
 let machine: LoopMachine = serde_json::from_slice(&std::fs::read("agent.json")?)?;
 let mut agent = BareLoop::from_machine(machine, config, client, tools);
 // conversation() is intact; the next run() continues where you left off.
@@ -333,15 +333,15 @@ tools.register(SearchMemoriesTool::new(Arc::new(memory)));   // the model search
 // Pair with MemoryDemotionSink: what compaction evicts, the model recalls.
 ```
 
-## Which recipe first?
+## Where to start
 
 | Goal | Start with |
 |---|---|
-| Just make it work locally | Recipe 1 and Recipe 2 |
-| It works, now make it survive reality | Recipe 3, Recipe 4, and Recipe 5 |
+| Make it work locally | Recipe 1 and Recipe 2 |
+| It works; now harden it | Recipe 3, Recipe 4, and Recipe 5 |
 | It touches my filesystem or production | Recipe 6 and Recipe 10, plus Recipe 13 if secrets flow |
 | The model is small and wanders | Recipe 9, since it is near the default now |
-| Long sessions blow the context | Recipe 15, plus Recipe 18 to keep what compaction evicts |
+| Long sessions overflow the context | Recipe 15, plus Recipe 18 to keep what compaction evicts |
 | It must stop at a spend line | Recipe 16 |
 | It runs unattended but needs approvals | Recipe 17 |
 | I want proof it all works | Recipe 12 |

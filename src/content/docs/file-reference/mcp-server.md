@@ -26,7 +26,7 @@ Cancellation drops in-flight tool futures, so your served tools must be cancella
 
 Structured emission joined in 0.4.1. A tool result you mark `DisplayHint::Json` has its parseable-object payload emitted as `structuredContent` beside the text lane. The emission parses the payload's last text part, so a prose-plus-JSON multipart round-trips.
 
-A hint that lies, meaning prose or a non-object, keeps the text lane with a warning.
+A hint that is not a number, such as prose or a non-object, keeps the text lane with a warning.
 
 On rmcp ≥ 3.4 the adapter follows rmcp's `ServerInfo` to `ServerConfig` rename. Behavior is unchanged, but a downstream build naming the deprecated alias now fails under `-D warnings`.
 

@@ -2,7 +2,7 @@
 title: "src/lib.rs"
 ---
 
-This file is the front door of the library. It declares every public module with its feature gate, carries the crate-level documentation map, and re-exports two conveniences you will actually type.
+This file is the front door of the library. It declares every public module with its feature gate, carries the crate-level documentation map, and re-exports two conveniences you will type.
 
 ## Key items
 

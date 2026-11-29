@@ -4,13 +4,13 @@ sidebar:
   order: 11
 ---
 
-Your user edits a prompt that already went out. The turn it spawned is wrong, and the conversation should read as though it never ran.
+Your user edits a prompt that already went out. The turn it produced is wrong, and the conversation should continue as if it never ran.
 
 **Rewind** is the host-side seam for that. You cut committed history back to a length you observed, on the same machine, with the same client, observers, and cancel signal. Nothing is rebuilt. Added in 0.4.1. Sources: `src/engine/core/machine.rs`, `src/engine/bare.rs`.
 
 ## The call
 
-Capture the history length before the turn you may want to replace. The seam has no memory of what you observed, so you own the number.
+Capture the history length before the turn you may want to replace. The seam has no memory of what you observed, so you must record the number yourself.
 
 ```rust
 // Before the turn: note the length.
@@ -39,7 +39,7 @@ A turn in flight refuses. Cancel the run, let it resolve, then rewind. Cancel-th
 
 A rewind that removes anything also invalidates the usage anchor and any prepared turn, exactly as a prune adoption does. The deferred-compaction latch clears, so a stale latch from the dropped tail cannot suppress a trigger against the shorter history.
 
-The compaction threshold re-arms naturally on the next run. A rewind below the last compaction floor is simply a shorter history.
+The compaction threshold re-arms on the next run. A rewind below the last compaction floor is a shorter history.
 
 What the machine does not touch survives untouched:
 
@@ -51,17 +51,17 @@ What the machine does not touch survives untouched:
 
 ## The wire evidence
 
-The next provider request carries the pruned history, byte-shaped. A three-turn conversation rewound past its middle turn sends `[user first, assistant first, user third]`, with the superseded pair gone. A rewound-to-zero loop runs again, and the machine accepts new input.
+The next provider request carries exactly the rewound history. A three-turn conversation rewound past its middle turn sends `[user first, assistant first, user third]`, with the superseded pair gone. A rewound-to-zero loop runs again, and the machine accepts new input.
 
 ## Gotchas
 
 1. Rewind refuses a turn in flight. The error names the machine state. Cancel first, await the run's resolution, then call again.
-2. You own the length. Capture `history().len()` before the turn you may want to replace, because the seam cannot recover it for you.
+2. The length is your responsibility. Capture `history().len()` before the turn you may want to replace, because the seam cannot recover it for you.
 3. Run records stay. The audit trail in `session.runs` is observational. Rewind changes the conversation, not the record of what ran.
 
 ## Related pages
 
 - [Steering](/engine/steering/) covers guidance into the next boundary, the other half of host control.
 - [The state machine](/engine/state-machine/) explains the buffers a rewind cuts.
-- [Compaction](/engine/compaction/) is the other thing that shortens history, by engine decision.
+- [Compaction](/engine/compaction/) is the other mechanism that shortens history, by engine decision.
 - [File reference: engine/core/machine.rs](/file-reference/engine-machine/)

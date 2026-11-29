@@ -6,7 +6,7 @@ sidebar:
 
 An [observer](/extensions/observers/) is the engine's push mechanism, but it has one shape. Callbacks, called synchronously, into one observer list.
 
-You need a subscribable stream when you want many consumers. Picture a TUI, a metrics collector, and a logger all watching one run. Your consumers may also live in other tasks, such as a CLI process rendering a run it attached to.
+You need a subscribable stream when you want many consumers. Consider a TUI, a metrics collector, and a logger all watching one run. Your consumers may also live in other tasks, such as a CLI process rendering a run it attached to.
 
 `EventHub` in `src/observer/hub.rs` is that stream. It is one observer that fans every engine event into a broadcast channel.
 
@@ -36,7 +36,7 @@ The three types, and the rule that keeps them open-ended:
 
 - Lagged receivers are dropped rather than buffered. The channel is bounded, and you choose the capacity, so a slow consumer that falls behind loses the oldest events.
 
-- The hub favors your live run over the laggard. A TUI that must not miss anything persists from the ledger instead, described below.
+- The hub favors your live run over a slow consumer. A TUI that must not miss anything persists from the ledger instead, described below.
 
 - **`LoopEvent`** is the stream vocabulary. There is one variant per engine event, and each carries the same payload the observer context carried.
 
@@ -62,14 +62,14 @@ The ledger is your interchange format for replay, audit, and the cassette-era to
 
 Both ledger files, `trajectory.jsonl` and `events.jsonl`, are created owner-only `0600` on unix.
 
-## Hub or ledger or plain observer?
+## Choosing between hub, ledger, and plain observer
 
 | Need | Use |
 |---|---|
 | One consumer, in-process, simple | A plain `LoopObserver` |
 | Many consumers, or consumers in other tasks | `EventHub` plus `subscribe()` |
 | Durable, replayable, joinable-by-id records | `EventLedgerObserver`, which writes JSONL |
-| Both a live UI and a durable trail | Both, because each is just an observer |
+| Both a live UI and a durable trail | Both, because each is an observer |
 
 ## Related pages
 

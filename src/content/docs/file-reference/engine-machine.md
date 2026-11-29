@@ -2,7 +2,7 @@
 title: "src/engine/core/machine.rs"
 ---
 
-This file holds `LoopMachine`, the brain: pure, serializable state that decides every step and never does IO. It runs about 1,600 lines with docs and tests.
+This file holds `LoopMachine`, the core: pure, serializable state that decides every step and never does IO. It runs about 1,600 lines with docs and tests.
 
 ## Key items
 

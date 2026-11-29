@@ -38,7 +38,7 @@ Session-history mining showed 45% of failed fs calls were pure key-spelling drif
 
 A present-but-mistyped canonical key refuses with its type, so `{"file_path": 123, "path": "a"}` errors rather than silently serving the alias.
 
-A still-missing path names the expected key, the accepted spellings, and the keys your input actually carried:
+A still-missing path names the expected key, the accepted spellings, and the keys your input carried:
 
 ```text
 Missing file_path for Write (got top-level keys: path; accepted: file_path, or path)
@@ -82,7 +82,7 @@ The open is non-blocking on unix, and the read takes at most the cap plus one by
 
 ## Escape errors that teach (0.4.1)
 
-Containment rejections keep their byte-identical first line and gain the repair. You see the boundary your policy holds to, the target's class among temp scratch, sibling workspace, system or dependency path, or traversal spelling, and the remedies your session actually has.
+Containment rejections keep their byte-identical first line and gain the repair. You see the boundary your policy holds to, the target's class among temp scratch, sibling workspace, system or dependency path, or traversal spelling, and the remedies your session has.
 
 The scratch root appears only when configured, and the unrestricted mode only when your host declared it available. The scratch root validates before creating, through lexical normalization plus a symlink-aware walk, so `../` escapes and roots through outbound symlinks refuse.
 

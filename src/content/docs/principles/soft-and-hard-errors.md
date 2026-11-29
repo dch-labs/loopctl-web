@@ -16,13 +16,13 @@ loopctl answers it with a principle: your model is a collaborator that can read 
 
 They are not emergencies for you. This page explains the principle, where loopctl draws the line, and what your choice costs.
 
-## The failure that teaches the pattern
+## The failure that motivates the pattern
 
 A classic first agent looks like this: your model asks to read `src/mian.rs` (a typo). The tool call fails. Your program propagates the error. The run crashes.
 
 Now watch your same moment with soft errors. The tool result comes back as a message: *"tool call failed: file `src/mian.rs` not found"*.
 
-Your model reads it, says "oops," and asks for `src/main.rs`. The run succeeds, and nobody was paged.
+Your model reads it and asks for `src/main.rs`. The run succeeds, and no alert fires.
 
 Your model misspells paths, guesses at argument shapes, asks for tools that do not exist, and sends queries that time out.
 
@@ -30,7 +30,7 @@ It does this constantly, because it is guessing its way through your program's i
 
 Each of those is a normal, expected, recoverable moment for you, and crashing on them means crashing on the normal case.
 
-So: **if your model could plausibly read the failure and change its plan, the failure is soft.**
+**If your model could plausibly read the failure and change its plan, the failure is soft.**
 
 Hard errors are reserved for cases where continuing would be pointless or impossible: the network is gone, or your context cannot fit at all.
 
@@ -38,7 +38,7 @@ Or your model is stuck in a [detected loop](/safety/loop-detection/), or your us
 
 Nothing your model reads will fix those, so it never sees them. Your code does, as a typed `LoopError`.
 
-The whole philosophy in one picture, including the escalation path that keeps your softness from becoming a trap:
+The whole philosophy in one picture, including the escalation path that keeps soft handling from hiding failures:
 
 ```mermaid
 flowchart TD
@@ -61,7 +61,7 @@ flowchart TD
 | Shape | a tool result with `is_error: true` | a `LoopError` value |
 | Who sees it | **the model** (as message text) | **your code** (as `Err`) |
 | The run | continues | ends now |
-| The scratchpad | kept — the failure is part of the story | salvaged — completed turns commit, the in-flight tail drops (0.4.0; only the overflow family discards whole) |
+| `pending` | kept — the failure is part of the record | salvaged — completed turns commit, the in-flight tail drops (0.4.0; only the overflow family discards whole) |
 | Example | "file not found" | network unreachable mid-turn |
 
 Everything the dispatcher can produce lands on one side deliberately:
@@ -70,30 +70,30 @@ Everything the dispatcher can produce lands on one side deliberately:
 |---|---|---|
 | Tool returns `Err` | soft | the model can fix its input |
 | Tool **panics** | soft | caught (`catch_unwind`), reported as text — the model retries or routes around it |
-| Tool name unknown | soft | the brain pre-answers "tool 'x' is not available"; the model corrects the name next turn |
+| Tool name unknown | soft | the core pre-answers "tool 'x' is not available"; the model corrects the name next turn |
 | A hook vetoes the call | soft | "blocked by policy: {reason}" — the model picks another route |
 | Circuit breaker refuses a sick tool | soft | "temporarily unavailable" — the model routes around it |
-| Recovery strategy gives up (skip/fail) | soft | the analysis *and* the failure go back to the model |
+| Recovery strategy stops (skip/fail) | soft | the analysis *and* the failure go back to the model |
 | Cancellation | hard | the user ended this; nothing to adapt to |
-| Context can't fit after compaction | hard | no request can be built that would work |
-| Loop / convergence stop | hard | the model already proved it won't adapt |
-| Recovery retries past the ceiling (5) | hard | the model's retries aren't converging; stop wasting tokens |
+| Context cannot fit after compaction | hard | no request can be built that would work |
+| Loop / convergence stop | hard | the model already proved it will not adapt |
+| Recovery retries past the ceiling (5) | hard | the model's retries are not converging; stop spending tokens without progress |
 
-Read the two columns of "why" and the rule falls out for you: **soft failures are ones your model's next turn can act on.**
+Read the two columns of "why" and the rule follows: **soft failures are ones your model's next turn can act on.**
 
 Hard failures are ones no next turn can save.
 
-**The no-panic promise is this principle taken to the limit.** Your crate compiles with `panic = "deny"` for itself. A tool that panics anyway is caught at the dispatch boundary.
+**The no-panic promise is this principle taken to the limit.** Your crate compiles with `panic = "deny"` for itself. A tool that still panics is caught at the dispatch boundary.
 
-It is converted to a soft error. A crashing tool of yours becomes one more piece of information in the conversation instead of a dead process.
+It is converted to a soft error. A crashing tool of yours becomes one more piece of information in the conversation instead of a terminated process.
 
 ## What softness costs, and what pays for it
 
 Soft errors are permissive by design, and a permissive system can be trapped by its own permissiveness.
 
-Picture a model of yours that responds to "file not found" by asking for the same missing file again and again.
+Consider a model of yours that responds to "file not found" by asking for the same missing file again and again.
 
-It politely reads its own failure every turn. Every soft error is also an invitation to loop.
+It reads its own failure every turn. Every soft error is also an invitation to loop.
 
 That is not a flaw in the principle. It is the boundary condition that shapes the rest of your safety stack.
 
@@ -119,16 +119,16 @@ Soft errors are text your model will reason about, so their wording is part of y
 
 | Producer | Result text (shape), `is_error: true` |
 |---|---|
-| Brain's pre-answer (name never advertised) | `tool 'x' is not available` |
+| Core's pre-answer (name never advertised) | `tool 'x' is not available` |
 | Registry miss at dispatch | `Tool not found: x. Available: a, b, c...` (+ `Did you mean 'a'?` if the [suggestion layer](/safety/middleware/) is installed) |
 | Tool panicked | `Tool "x" panicked: <message>` — the payload is recovered by downcasting to `&str`/`String`, else `(unknown payload)` |
 | Timeout middleware | `Tool 'x' timed out after Ns` |
 | Circuit breaker refusal | `tool temporarily unavailable: circuit breaker open` |
 | Loop-detector pre-dispatch refusal | `dispatch refused before execution: <the detection error>` |
 | Hook veto | the hook's own reason text |
-| Recovery gives up | the **original** failing result, verbatim — analysis never rewrites history |
+| Recovery stops | the **original** failing result, verbatim — analysis never rewrites history |
 
-Each string is written to be acted on: it names the thing that failed and, where possible, the alternatives you offer.
+Each string is written to be acted on: it names what failed and, where possible, the alternatives you offer.
 
 A stack trace is neither of those, and a phrase like "did you mean" is.
 
@@ -136,7 +136,7 @@ A stack trace is neither of those, and a phrase like "did you mean" is.
 
 Your retry machinery around soft errors has one number that overrides everything: `MAX_RECOVERY_ATTEMPTS = 5`.
 
-Here is how it actually counts for you:
+Here is how it counts for you:
 
 ```text
 attempt 0  = the original call (failed)
@@ -160,11 +160,11 @@ It is not the reflector's analysis and not a summary. Your model sees exactly wh
 
 Any correction is applied to your retry's input, never to the record of what happened.
 
-## Where each hard error is born
+## Where each hard error originates
 
 Your hard channel is small enough to map completely. Here is every `LoopError` that ends your run through this philosophy, and the single spot it comes from:
 
-| Error | Born at |
+| Error | Originates at |
 |---|---|
 | `Cancelled` | any cancellation checkpoint ([the signal](/engine/cancellation/)) |
 | `ContextExceeded` | compaction overflow, or the no-progress guard inside the compaction feed |
@@ -187,9 +187,9 @@ When your tool's function fails, you choose the channel too:
 
 - There is no tool-level way to force a hard error, and that is deliberate: your engine decides when your runs end, not your tools.
 
-- If a failure truly must stop your world, your host observes it, and [observers](/extensions/observers/) and [hooks](/extensions/hooks/) can fire the cancel signal.
+- If a failure truly must stop everything, your host observes it, and [observers](/extensions/observers/) and [hooks](/extensions/hooks/) can fire the cancel signal.
 
-And one craft rule for you: **write error text for your model, not for a log.**
+And one craft rule: **write error text for your model, not for a log.**
 
 "File `/etc/osts` not found. Did you mean `/etc/hosts`?" is something your model can act on. A stack trace is not.
 
@@ -201,4 +201,4 @@ And one craft rule for you: **write error text for your model, not for a log.**
 
 - [Loop detection](/safety/loop-detection/): what catches your soft errors being ignored.
 
-- [Circuit breakers](/principles/circuit-breakers/): refusing reliably failing things, softly.
+- [Circuit breakers](/principles/circuit-breakers/): refusing reliably failing dependencies, softly.

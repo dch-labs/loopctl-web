@@ -18,7 +18,7 @@ The switch is all-or-nothing. A rejection at any step leaves your loop exactly a
 
 It requires client support through `ApiClient::set_model`. All shipped clients have it, and the trait default rejects.
 
-Your fallback breaker resets, because old-model failure counts are meaningless for the model you just chose.
+Your fallback breaker resets, because old-model failure counts are meaningless for the model you selected.
 
 Nothing gates this behind "configure before run", since mid-session use is the design. Prefer switching between runs over during one when you can.
 

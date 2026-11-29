@@ -18,7 +18,7 @@ Added in 0.5.0.
 | `ping()` | Liveness, as a `PingReport` with measured latency | Sends one minimal completion |
 | `model_metadata(model)` | Window, modalities, capabilities, provenance | Curation only, no endpoint call |
 
-Read the `ping` default's cost before you probe a metered endpoint on your own client. One completion is one bill, and the method's docs say so. The four shipped clients all answer on a metadata route instead, so you ping them for nothing.
+Read the `ping` default's cost before you probe a metered endpoint on your own client. Each completion costs money, and the method's docs say so. The four shipped clients all answer on a metadata route instead, so you ping them at no cost.
 
 ## ProbeClass
 
@@ -66,15 +66,15 @@ The curated table holds back where the record is thin. An unverified claim reads
 | OpenAI-compatible | `GET {base}/models` | A genuine 404 falls back to Ollama's `GET /api/tags`, surfacing the original refusal when both fail |
 | Anthropic | `GET /v1/models` | Sent with the credential pair |
 | Gemini | `GET /models` | Folds each entry's disclosed input-token limit |
-| Bedrock | SigV4-signed `GET /foundation-models` | Control-plane catalog truth, not account entitlement; resolves provider-prefixed ids |
+| Bedrock | SigV4-signed `GET /foundation-models` | Control-plane catalog data, not account entitlement; resolves provider-prefixed ids |
 
 `ping` shares the route set, so a tags-only Ollama server you run pings as live rather than reading as a wrong URL.
 
-Probe GETs ride a shared checked-transport helper with a 5-second total deadline, so a dead metadata route cannot stall on the conversational timeout. A probe rejection you get carries the same request-id forensics a completion failure carries.
+Probe GETs ride a shared checked-transport helper with a 5-second total deadline, so an unresponsive metadata route cannot stall on the conversational timeout. A probe rejection you get carries the same request-id forensics a completion failure carries.
 
 ## Fixtures
 
-`MockApiClient::with_models(models)` stages a listing for your tests. Unscripted, the mock refuses with the trait default's message, so probe error paths you exercise run identically against mock and reality.
+`MockApiClient::with_models(models)` stages a listing for your tests. Unscripted, the mock refuses with the trait default's message, so probe error paths you exercise run identically against mock and real clients.
 
 ## Related pages
 

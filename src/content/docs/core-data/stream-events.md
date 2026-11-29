@@ -6,7 +6,7 @@ sidebar:
 
 Streaming means the model's answer arrives gradually instead of all at once.
 
-Two things come with that. Your UI shows text the instant it appears, and a long answer cannot time out as one silent wait, because the engine sees progress or the lack of it.
+Two consequences come with that. Your UI shows text the instant it appears, and a long answer cannot time out as one silent wait, because the engine sees progress or the lack of it.
 
 Providers speak one event vocabulary, and this page is that vocabulary plus the machinery that folds it into a message. Sources: `src/stream.rs`, `src/stream/handler.rs`.
 
@@ -79,7 +79,7 @@ If a thinking delta is empty but carries a `redacted` payload, the provider with
 
 ## The accumulator
 
-`StreamAccumulator` is the folding machine. You feed it events one at a time, and `build()` hands you the finished assistant `Message`:
+`StreamAccumulator` folds the events. You feed it events one at a time, and `build()` hands you the finished assistant `Message`:
 
 ```rust
 let mut acc = StreamAccumulator::new();
@@ -90,7 +90,7 @@ let message: Message = acc.build();
 let usage: Option<Usage> = acc.usage().cloned();
 ```
 
-Four rules describe what you can expect from the fold:
+Five rules describe what you can expect from the fold:
 
 - Text deltas append to the lane's buffer, and `PartStop` flushes that buffer into a `MessagePart::Text`.
 - Tool lanes collect JSON fragments, and those fragments are parsed on close. Empty input becomes `{}`. Unparseable input is the accumulator's one error, `StreamError::InvalidToolInputJson`.
@@ -129,7 +129,7 @@ Flush conditions differ per slot type. A Text slot flushes a `MessagePart::text`
 
 The Thinking slot flushes a `MessagePart::Thinking` when anything was accumulated, and text, a signature, and a redacted payload all count. That last rule matters, because you do not want to lose a signature-only or withheld-reasoning block before its replay.
 
-`build()` drops anything still open, so you never see a half-part. A stream that died mid-lane leaves nothing behind, and the truncation machinery upstream decides whether to retry.
+`build()` drops anything still open, so you never see a half-part. A stream that ended mid-lane leaves nothing behind, and the truncation machinery upstream decides whether to retry.
 
 ```mermaid
 flowchart LR
@@ -157,11 +157,11 @@ Four stop reasons cover every ending you will see:
 pub enum StreamStopReason { ToolCall, MaxTokens, StopSequence, EndTurn }
 ```
 
-You continue the agent loop only on `ToolCall`, because it means the model wants to run tools. `MaxTokens` means a length cap cut the reply off. `from_api_str()` maps provider spellings onto these four, including `"tool_use"`, `"tool_calls"`, `"stop"`, and `"length"`.
+You continue the agent loop only on `ToolCall`, because it means the model requested tools. `MaxTokens` means a length cap cut the reply off. `from_api_str()` maps provider spellings onto these four, including `"tool_use"`, `"tool_calls"`, `"stop"`, and `"length"`.
 
 ## StreamHandler
 
-Raw streams fail in annoying ways: the connection drops mid-answer, the provider throttles you, one event never arrives. `StreamHandler` wraps a turn's stream and handles all of it. This machinery needs the `streaming` feature.
+Raw streams fail in specific ways: the connection drops mid-answer, the provider throttles you, or one event never arrives. `StreamHandler` wraps a turn's stream and handles all of it. This machinery needs the `streaming` feature.
 
 ```mermaid
 flowchart TD
@@ -186,7 +186,7 @@ Three timeouts guard every stream you open:
 | `per_event_timeout` | 3 min | the stream stalls mid-answer |
 | `total_stream_timeout` | 5 min | the whole turn takes too long, even if it is flowing |
 
-`max_consecutive_timeouts` adds a fourth limit at 10, but an empty stream fails after only 2 timeouts. A dead connection has nothing to lose.
+`max_consecutive_timeouts` adds a fourth limit at 10, but an empty stream fails after only 2 timeouts. A dead connection will not recover, so waiting longer does not help.
 
 ### The four budgets
 
@@ -199,9 +199,9 @@ Everything the handler spends, in one view:
 | Rate-limit retries | `respect_retry_after` on, `default_delay` 5 s, `max_delay` 60 s, `fallback_after_retries` 3, `max_retries` 5 | 429, 503, 529 |
 | Proactive throttle | optional `RateLimiter` plus `rate_limit_max_wait` 30 s | spending requests evenly before the server complains |
 
-Trap: those defaults describe a configured handler. If you never install one, the engine wires a passthrough handler instead: every timeout is `Duration::MAX`, both retry budgets are zero, and there is no fallback.
+Caveat: those defaults describe a configured handler. If you never install one, the engine wires a passthrough handler instead: every timeout is `Duration::MAX`, both retry budgets are zero, and there is no fallback.
 
-Your stream then works until the first hiccup, and nothing protects it then. Installing a stream handler is how you opt into the whole table above.
+Without one, a stream works until its first failure, and nothing protects it beyond that. Installing a stream handler is how you opt into the whole table above.
 
 ### One attempt
 
@@ -233,7 +233,7 @@ stream_turn(request):
   return (accumulated message, usage, stop reason)
 ```
 
-Three details in that trace repay attention:
+Three details in that trace deserve attention:
 
 - The shadow accumulator exists purely for diagnostics. It is what makes `has_partial_data` truthful in failure outcomes, and it never contributes to the reply.
 - The first attempt never emits `AttemptReset`, because you have nothing to void yet.
@@ -250,28 +250,28 @@ Completed < TotalTimeout < EventTimeout < RateLimited < InitFailed < FallbackToN
 | Outcome | Meaning | Carries |
 |---|---|---|
 | `Completed` | terminal event seen, message built | events processed, duration |
-| `TotalTimeout` | the 5-minute wall clock blew | partial-data flag, event count |
+| `TotalTimeout` | the 5-minute total deadline expired | partial-data flag, event count |
 | `EventTimeout` | stalls beat the per-event limits | partial-data flag, consecutive count |
 | `RateLimited` | throttled past the reactive budget | detail, partial-data flag |
 | `InitFailed` | the stream never opened at all | last error, attempts made |
 | `FallbackToNonStreaming` | rescued by the one-shot unstreamed request | nothing |
-| `Cancelled` | the signal won | nothing |
+| `Cancelled` | the cancel signal arrived | nothing |
 
 ### The fallback rescue
 
-Streaming gives up when the deadline blows or the transport budget is spent. If `fallback_to_non_streaming` is on, which is the default, one `create_message_with_options` request tries to bring the turn home unstreamed:
+Streaming stops when the total deadline expires or the transport budget is spent. If `fallback_to_non_streaming` is on, which is the default, one `create_message_with_options` request tries to complete the turn unstreamed:
 
 - The rescue races your cancel signal and its own deadline, like everything else in the engine.
-- The deadline arithmetic has a twist. If the 5-minute total deadline has already elapsed, the rescue still runs with one fresh `initial_event_timeout` of 2 min.
-- A turn that died at the wall clock deserves one last unstreamed attempt rather than an instant loss.
+- The deadline arithmetic has one exception. If the 5-minute total deadline has already elapsed, the rescue still runs with one fresh `initial_event_timeout` of 2 min.
+- A turn that hit the total deadline still gets one unstreamed attempt rather than an immediate failure.
 - A reply that resolves by the time the select is polled counts, even at or past the deadline. You still take that answer.
 - On success the handler emits the `Fallback { message, stop_reason, usage }` event. The engine adopts the complete reply wholesale and abandons the accumulator.
-- On failure you get `FallbackFailed { stream_outcome, fallback_error }`, so both halves of the story travel together in one error.
+- On failure you get `FallbackFailed { stream_outcome, fallback_error }`, so the stream failure and the fallback failure travel together in one error.
 - Rate limits never trigger the rescue. A 429 is charged against the model's quota however the bytes travel, so the ladder escalates instead of re-asking unstreamed.
 
 ### HandlerEvent
 
-The handler yields three things, and your consumer has to handle all three:
+The handler yields three kinds of event, and your consumer has to handle all three:
 
 - `Stream(StreamEvent)` is a raw provider event, forwarded after the handler has seen it.
 - `AttemptReset` means that attempt failed and everything you buffered from it is void. Consumers must reset on this signal, or they concatenate a failed attempt's fragments with the retry's.
@@ -282,7 +282,7 @@ Four behaviors are pinned by tests, so you can build on them:
 
 - A truncated stream is not a finished one. A stream that ends without `MessageStop` is treated as truncated and retried, or rescued by fallback.
 - Permanent errors never retry. A 401 for a bad key or a 404 costs exactly one attempt. Only 5xx, timeouts, and rate limits get the ladder.
-- Rate-limit escalation is not same-model fallback. By default, exhausting rate-limit retries escalates to the model-level [fallback manager](/safety/fallback/) rather than hammering the same endpoint unstreamed.
+- Rate-limit escalation is not same-model fallback. By default, exhausting rate-limit retries escalates to the model-level [fallback manager](/safety/fallback/) rather than retrying the same endpoint unstreamed.
 - Everything is cancel-aware. Cancellation during backoff, during the event loop, or during fallback returns immediately.
 
 ### Callbacks
@@ -295,11 +295,11 @@ If you concatenate deltas into a live display, reset your buffer on `AttemptRese
 
 ## The rate limiter
 
-`RateLimiter::new(requests_per_minute)` builds one token bucket per provider base URL, and 0 disables it. Requests draw tokens, and tokens refill continuously. Attach it to the handler with `with_rate_limiter(...)`. If you share one limiter across handlers, they share one brake.
+`RateLimiter::new(requests_per_minute)` builds one token bucket per provider base URL, and 0 disables it. Requests draw tokens, and tokens refill continuously. Attach it to the handler with `with_rate_limiter(...)`. If you share one limiter across handlers, they share one bucket.
 
-The handler then waits before an attempt rather than firing into a throttled endpoint. The wait is sliced, bounded by `rate_limit_max_wait`, default 30 s.
+The handler then waits before an attempt rather than sending into a throttled endpoint. The wait is sliced, bounded by `rate_limit_max_wait`, default 30 s.
 
-Honoring 429 responses and their `Retry-After` headers is the reactive half, which is the retry ladder above. The two layers complement each other: this one spaces your requests, and that one recovers when the server says no anyway.
+Honoring 429 responses and their `Retry-After` headers is the reactive half, which is the retry ladder above. The two layers complement each other: this one spaces your requests, and that one recovers when the server still refuses.
 
 ## Related pages
 

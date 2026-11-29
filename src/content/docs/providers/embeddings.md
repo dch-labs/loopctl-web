@@ -49,15 +49,15 @@ Both backends honor the same seven contracts:
 
 - **Batching.** `embed_texts` splits at 256 inputs or an estimated 250,000 token sum per request, whichever closes first, and it runs over the shared error-classification path. Your per-batch `loopctl.embed.batch.duration_ms` metric events, renamed from `loopctl.embed.batch` in 0.5.0, carry the wall-clock duration of one batch.
 
-- **Bounded reads.** Response budgets are derived from the dimension and clamped between 1 and 64 MiB, so a hostile stream cannot balloon your memory. An over-declared content-length is refused up front.
+- **Bounded reads.** Response budgets are derived from the dimension and clamped between 1 and 64 MiB, so a hostile stream cannot grow your memory usage without bound. An over-declared content-length is refused up front.
 
-- **Dimension honesty.** A server answer whose length differs from your configured `dim()` fails as a config-validation error naming both numbers, after a WARN metric event. Embedding models are not interchangeable across a store's lifetime, so a silent mismatch would be index corruption.
+- **Dimension validation.** A server answer whose length differs from your configured `dim()` fails as a config-validation error naming both numbers, after a WARN metric event. Embedding models are not interchangeable across a store's lifetime, so a silent mismatch would be index corruption.
 
 - **OpenAI reassembly by `data[].index`.** Never by array position. Row count and permutation are both verified, and duplicate or out-of-range indices are refused.
 
 - **Per-input guard.** Every input is checked against the 8191 token ceiling using a chars-divided-by-4 estimate before any wire traffic, and a failure names the input index.
 
-- **`normalized()`.** This is optional L2 normalization in place, scaled by the max-abs component so that huge-but-finite answers normalize exactly instead of overflowing to a silent zero vector. Component finiteness is enforced on every answer either way.
+- **`normalized()`.** This is optional L2 normalization in place, scaled by the max-abs component so that large-but-finite answers normalize exactly instead of overflowing to a silent zero vector. Component finiteness is enforced on every answer either way.
 
 - **Validated builders.** You get the family's shared HTTP config, meaning timeouts, pool, and an injectable client, with trailing-slash base URLs trimmed at build.
 

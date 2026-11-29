@@ -4,7 +4,7 @@ sidebar:
   order: 5
 ---
 
-A tool call fails. Now what? Retry blindly, give up, or fix the arguments and try again? loopctl splits that decision into two pluggable pieces. A reflector analyzes what went wrong, and a recovery strategy decides what to do about it. Sources: `src/reflection.rs`, `src/reflection/llm.rs`, and `src/reflection/backoff.rs`.
+A tool call fails, and the engine must decide: retry blindly, stop, or fix the arguments and try again. loopctl splits that decision into two pluggable pieces. A reflector analyzes what went wrong, and a recovery strategy decides what to do about it. Sources: `src/reflection.rs`, `src/reflection/llm.rs`, and `src/reflection/backoff.rs`.
 
 ## The two pieces
 
@@ -43,7 +43,7 @@ A correction that fails to apply is logged and dropped. An `InputFix` without a 
 `RecoveryAction` has four shapes:
 
 - `Retry { delay }` waits, then runs the call again with the correction applied first. Your cancel signal races that wait.
-- `Skip(reason)` gives up on this call and returns the error result softly, so the run continues.
+- `Skip(reason)` abandons this call and returns the error result softly, so the run continues.
 - `AskUser(prompt)` returns softly to the model in this driver, and the prompt text tells it a human decision is needed.
 - `Fail(reason)` stops retrying, and the error result flows back softly.
 
@@ -55,13 +55,13 @@ Everything except a cancel and the hard ceiling stays soft. Your model sees the 
 
 One number covers both sides. The strategy is told `max_attempts`, and the driver enforces the same ceiling, which means a misbehaving custom strategy cannot retry forever.
 
-## The defaults, and the surprise in them
+## The defaults, and what they mean
 
 The default reflector is `NoopReflector`. It marks everything `is_recoverable: false` at severity `Medium`, with no correction.
 
 The default strategy is `ExponentialBackoffRecovery::new(3)`. It allows up to 3 retries at 100ms, 200ms, then 400ms, each doubling and capped at 30s. Its rules run in order: a non-recoverable failure fails, running out of retries fails, and High severity with a correction available asks your user. Anything else retries.
 
-Put together, the stock defaults mean zero retries. `NoopReflector` says the failure is not recoverable, the strategy fails immediately, and each tool call gets exactly one attempt. Retrying is opt-in, so pick your reflector accordingly.
+Put together, the default configuration means zero retries. `NoopReflector` says the failure is not recoverable, the strategy fails immediately, and each tool call gets exactly one attempt. Retrying is opt-in, so pick your reflector accordingly.
 
 ## LlmReflector
 
@@ -83,7 +83,7 @@ The cost is one model round trip per analyzed failure, which is exactly why this
 
 ### The exact wire format
 
-The user message sent to the analyst model is a fixed template, which is worth knowing when you wonder why an analysis came back wrong:
+The user message sent to the analyst model is a fixed template, which matters when you debug a wrong analysis:
 
 ```text
 Tool: {tool_name}
@@ -105,7 +105,7 @@ It ends with the two guardrails that matter most. Set `modified_input` only when
 
 Every failure path of the structured request collapses to `ReflectionError::Internal`. That covers an API failure, a schema mismatch, and a deserialize error.
 
-The engine answers any reflector error the same way: treat the call as unrecoverable and fail. It never guesses on top of a broken reflector, because a working reflector that says nothing beats a silent fallback to heuristic behavior.
+The engine answers any reflector error the same way: treat the call as unrecoverable and fail. It never guesses on top of a broken reflector, because a working reflector that says nothing is preferable to a silent fallback to heuristic behavior.
 
 ### Writing your own reflector
 
@@ -149,7 +149,7 @@ tool call fails (soft error)
   5. attempt > 5 at any point?  run ends: ToolRecoveryExhausted
 ```
 
-Two interactions follow every retry. Each one records into the [loop detector](/safety/loop-detection/), and identical error texts stack up, so mark recoverable errors in your `ToolSignature`. Each one also counts toward the tool's [health stats](/safety/tool-health/).
+Two interactions follow every retry you allow. Each one records into the [loop detector](/safety/loop-detection/), and identical error texts stack up, so mark recoverable errors in your `ToolSignature`. Each one also counts toward the tool's [health stats](/safety/tool-health/).
 
 ## Related pages
 

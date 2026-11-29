@@ -16,9 +16,9 @@ This file holds your cooperative cancellation flag, shareable as `Arc<CancelSign
 
 ## Behavior notes
 
-This wraps `tokio_util::sync::CancellationToken` precisely to avoid the check-then-act race you inherit from hand-rolled `AtomicBool` plus `Notify`.
+This wraps `tokio_util::sync::CancellationToken` precisely to avoid the check-then-act race you inherit from a custom `AtomicBool` plus `Notify`.
 
-Your engine re-arms in `finalize()`, after the run observed the cancel, so a cancel arriving between runs is observed by exactly one run and then cleared. One cancel can never permanently kill an agent.
+Your engine re-arms in `finalize()`, after the run observed the cancel, so a cancel arriving between runs is observed by exactly one run and then cleared. One cancel can never permanently stop an agent.
 
 A task already waiting on the old token when `reset()` happens still completes against the old fired token, so keep your waits short.
 

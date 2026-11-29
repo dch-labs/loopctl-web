@@ -4,9 +4,9 @@ sidebar:
   order: 3
 ---
 
-Convergence detection notices when the model keeps handing you the same answer. The detector on the previous page watches repeated tool calls.
+Convergence detection notices when your model keeps returning the same answer. The detector on the previous page watches repeated tool calls.
 
-This one watches your model's final answers becoming near-identical turn after turn, which means the agent has converged on one response and is quietly stuck saying it. Source: `src/detection/convergence.rs`.
+This one watches your model's final answers becoming near-identical turn after turn, which means the agent has converged on one response and repeats it without progress. Source: `src/detection/convergence.rs`.
 
 ## How it works
 
@@ -27,11 +27,11 @@ flowchart LR
 
 Because the streak compares each reply only to the one before it, an A-B-A-B alternation never counts, and one odd answer in the middle clears everything. An empty reply also resets the streak, because silence is a break rather than a continuation.
 
-## What the metric gets wrong
+## Known limitations
 
-Word-overlap similarity is simple and cheap, and it shows. A paraphrase that swaps in different vocabulary scores low, so you miss a real repetition.
+Word-overlap similarity is simple and cheap, and the simplicity shows. A paraphrase that swaps in different vocabulary scores low, so you miss a real repetition.
 
-The failure runs the other way too. A boilerplate-heavy reply like "Sure! Here's what I found:" scores high even when the content differs, so you see a repetition that is not there. That is exactly why the default action is a warning rather than a stop.
+The failure runs in the other direction as well. A boilerplate-heavy reply like "Sure! Here's what I found:" scores high even when the content differs, so you see a repetition that is not there. That is exactly why the default action is a warning rather than a stop.
 
 ## The actions on convergence
 
@@ -47,7 +47,7 @@ You choose what happens with `ConvergenceConfig::on_converge`. The default is `W
 
 The split is deliberate. Text similarity is a heuristic, so anything drastic is strictly opt-in. The two host-executed actions surface through `ConvergenceStatus::action` for your code to act on.
 
-A tighter window and a looser threshold catch near-echoes sooner:
+If you want to catch near-duplicates sooner, use a tighter window and a lower threshold:
 
 ```rust
 let detection = DetectionManager::new_with_config(DetectionConfig {
@@ -70,7 +70,7 @@ ConvergenceStatus {
 }
 ```
 
-`similarity_score` is the peak against any member of the window, taken on the last add. `similar_responses` holds the streak's members deduplicated, so you can show the repetition without repeating it.
+`similarity_score` is the peak against any member of the window, taken on the last add. `similar_responses` holds the streak's members deduplicated, for display.
 
 Config validation is real. A window size below 2 or a threshold outside 0 to 1 is rejected with a `ConvergenceConfigError` rather than silently misbehaving.
 
@@ -82,13 +82,13 @@ Config validation is real. A window size below 2 or a threshold outside 0 to 1 i
 | Metric | Exact identity of operations | Word-set similarity at or above threshold |
 | Warn at | 3 repetitions by default | A converged streak of 3 similar answers |
 | Stop at | 10 repetitions, on by default | Never by default, opt-in only |
-| False-positive armor | Result-hash awareness, recoverable-error clearing, signature normalization | Warnings-only default, acting turns excluded, predecessor-only streak |
+| False-positive defenses | Result-hash awareness, recoverable-error clearing, signature normalization | Warnings-only default, acting turns excluded, predecessor-only streak |
 
-Both detectors live behind one `DetectionManager` with independent enable flags, `enable_loop_detection` and `enable_convergence_detection`, and one `reset()`.
+Both detectors live behind one `DetectionManager` you configure with independent enable flags, `enable_loop_detection` and `enable_convergence_detection`, and one `reset()`.
 
-Which fires first? The engine checks loop detection first, because a tool-calling loop is a stronger signal.
+The engine checks loop detection first, because a tool-calling loop is a stronger signal.
 
-The two also disagree about runs. Loop-detection state is cleared between runs, so a stop that never fired cannot kill your next run. Convergence state deliberately persists, because three consecutive identical final answers across three runs is a real signal for the opt-in `Stop` and `AskUser` actions.
+The two also treat runs differently. Loop-detection state is cleared between runs, so a stop that never fired cannot end your next run. Convergence state deliberately persists, because three consecutive identical final answers across three runs is a real signal for the opt-in `Stop` and `AskUser` actions.
 
 ## Related pages
 

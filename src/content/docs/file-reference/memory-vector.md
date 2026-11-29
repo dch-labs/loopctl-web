@@ -14,7 +14,7 @@ Required on you: `dim()` and `embed(&str)`.
 
 Its provided method `embed_batch` loops `embed` and preserves your input order.
 
-`VectorIndex` is a nearest-neighbour store keyed by `Uuid`. `add` upserts, and `search` returns the cosine-scored top-*k*.
+`VectorIndex` is a nearest-neighbor store keyed by `Uuid`. `add` upserts, and `search` returns the cosine-scored top-*k*.
 
 Results sort descending with an id tiebreak, so your order is deterministic, and `remove` is idempotent. You also get `len()` and `is_empty()`.
 

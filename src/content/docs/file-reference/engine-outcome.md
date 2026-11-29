@@ -2,7 +2,7 @@
 title: "src/engine/core/outcome.rs"
 ---
 
-This small file carries one load-bearing job: the canonical mapping from a terminal `MachineOutcome` to the `LoopError` your caller sees. Read it when you want to know exactly what a finished run hands back.
+This small file has one job: the canonical mapping from a terminal `MachineOutcome` to the `LoopError` your caller sees. Read it when you want to know exactly what a finished run hands back.
 
 ## Key items
 

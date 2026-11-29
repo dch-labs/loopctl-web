@@ -18,7 +18,7 @@ This file is your proactive rate limiter: it waits before you fire into a thrott
 
 Your provider identity is the base URL, so OpenAI and Ollama get independent buckets while two clients on one endpoint share theirs.
 
-The handler's `gate_on_rate_limit` sleeps in slices bounded by `rate_limit_max_wait`, default 30s, and then proceeds anyway. Risking a 429 beats hanging your run.
+The handler's `gate_on_rate_limit` sleeps in slices bounded by `rate_limit_max_wait`, default 30s, and then proceeds regardless. Risking a 429 beats hanging your run.
 
 Reactive throttling, which honors 429 responses, lives in the handler's retry ladder. This module is its proactive complement.
 

@@ -4,11 +4,11 @@ title: "src/tool/builtin.rs and src/tool/builtin/think.rs"
 
 This file is the home for tools the crate ships itself. The module exists only to be registered, so nothing is auto-installed and `default = []` is unchanged.
 
-The family has grown, see the [families table](/core-data/tools/#built-in-tools), and this page's resident is the planning scratchpad.
+The family has grown, see the [families table](/core-data/tools/#built-in-tools), and this page covers the model's planning tool.
 
 ## Key items
 
-`ThinkTool` is a no-side-effect scratchpad: `think(thought)` returns the constant `"ok"`. It registers as `Think`, in CamelCase since 0.4.0.
+`ThinkTool` is a side-effect-free planning tool: `think(thought)` returns the constant `"ok"`. It registers as `Think`, in CamelCase since 0.4.0.
 
 Both `is_read_only()` and `is_concurrency_safe()` are true by definition.
 

@@ -4,9 +4,9 @@ sidebar:
   order: 2
 ---
 
-Sometimes a model gets stuck. It calls the same tool with the same arguments, gets the same answer, and does it again, burning tokens forever. The loop detector watches for exactly that pattern and stops your run before it wastes your budget. Source: `src/detection/loop_detector.rs`, with engine wiring in `src/engine/bare/dispatch.rs`.
+Sometimes a model gets stuck. It calls the same tool with the same arguments, gets the same answer, and repeats, spending tokens without progress. The loop detector watches for exactly that pattern and stops your run before it spends your budget. Source: `src/detection/loop_detector.rs`, with engine wiring in `src/engine/bare/dispatch.rs`.
 
-## What counts as the same thing
+## What counts as identical
 
 Every tool dispatch you make is recorded as one operation:
 
@@ -16,7 +16,7 @@ operation = ( tool name,
               result hash )             // fingerprint of what came back
 ```
 
-Two operations are identical only when all three parts match, and the result hash is the clever part:
+Two operations are identical only when all three parts match, and the result hash is the important part:
 
 - The same call with different results is a different operation, so that is progress rather than a loop. A search that returns changing results never trips your detector.
 - The same call with the same result stacks up repetitions.
@@ -42,7 +42,7 @@ The engine checks before it dispatches, which is how it refuses the call that wo
 
 A stop fires on the dispatch after your threshold is crossed, and it consumes the pattern, so your next run starts with a clean window.
 
-The engine also clears a never-fired stop at every run end. A run that crossed the line and then ended on its own does not poison the next one.
+The engine also clears a never-fired stop at every run end. A run that crossed the line and then ended on its own does not affect the next one.
 
 A warning below the stop threshold is one-shot per pattern, so once reported, the same pattern does not re-warn on every poll. Make progress with a differing result and the pattern is forgotten entirely.
 
@@ -71,10 +71,10 @@ impl ToolSignature for MySignature {
 }
 ```
 
-The hooks that matter, and what each one buys you:
+The hooks that matter, and what each one provides:
 
 - `extract_primary_param` states the identity of a call for one tool. Without it, everything degrades to whole-input matching, which is safe but blunt.
-- `is_recoverable_error` is the false-positive killer. A legitimate workflow looks like repetition, because an edit fails with "old text not found", your agent re-reads the file, and then the edit is retried.
+- `is_recoverable_error` is the main false-positive defense. A legitimate workflow looks like repetition, because an edit fails with "old text not found", your agent re-reads the file, and then the edit is retried.
 - Mark that error recoverable and the detector clears same-file edit warnings when it appears. The docs call overriding this critical, because most retry storms are made of recoverable errors.
 - `tool_thresholds` sets per-tool trip lines, so you can flag `Edit` repetition at 2 instead of 3.
 - `normalize_param_for_comparison` makes `file.rs#42` and `file.rs#100` match the same file.
@@ -97,11 +97,11 @@ Seven behaviors are pinned by the false-positive suite:
 
 - Changing outputs are progress and are never flagged, even at high frequency.
 - Different inputs with identical outputs are different operations, so three files with the same content do not merge into one repeat.
-- Recovery retries count as attempts, so a flaky tool failing repeatedly can trip detection on its own, and recoverable-error marking is the fix.
-- Gate refusals reach the detector (0.4.0). A refusal from your [tool health](/safety/tool-health/) breaker records into the loop detector too, so a model hammering an unavailable tool is caught by either subsystem rather than neither.
+- Recovery retries count as attempts, so an unreliable tool failing repeatedly can trip detection on its own, and recoverable-error marking is the fix.
+- Gate refusals reach the detector (0.4.0). A refusal from your [tool health](/safety/tool-health/) breaker records into the loop detector too, so a model repeatedly calling an unavailable tool is caught by either subsystem rather than neither.
 - Acting-turn preambles never trigger convergence, which is the next page. Repeating "Let me check that..." over real tool work is fine.
 - `stop_threshold: 0` disables hard stops entirely and leaves you with warnings only.
-- A genuinely stuck tool does stop, because identical input and output over the line is the whole point.
+- A genuinely stuck tool does stop, because identical input and output past the threshold is exactly what it detects.
 
 ## Reading the state
 
@@ -110,7 +110,7 @@ Seven behaviors are pinned by the false-positive suite:
 - `DetectionStats { turns_analyzed, loops_detected, convergences_detected, current_streak }` holds the counters.
 - Observers see `on_loop_detected(pattern: "Read(/etc/hosts)", repetitions)`.
 
-If a warning fires and a human or your code has dealt with it, `acknowledge_loop_warning(&ops)` silences that pattern. Acknowledging is orthogonal to detection, so you cannot acknowledge your way out of a stop.
+If a warning fires and a human or your code has dealt with it, `acknowledge_loop_warning(&ops)` silences that pattern. Acknowledging is orthogonal to detection, so an acknowledgment cannot clear a stop.
 
 ## Related pages
 
