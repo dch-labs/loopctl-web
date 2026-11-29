@@ -47,6 +47,8 @@ Call `is_cancelled()` before you log anything, because a clean stop is not an er
 | `StreamError` | message | A streaming reply failed mid-stream. The last complete message survives. | yes |
 | `Config` | message | Invalid configuration at startup: zero max turns, empty model name. Fix it before the run starts. | no |
 | `Internal` | message | The catch-all. If you see it, file a bug report. | none |
+| `RepetitionDetected` | `period_bytes`, `repeats`, `usage` | The [stream repetition guard](/core-data/repetition-guard/) aborted a verbatim loop or a one-character runaway. The degenerate message was never committed, so a retry re-samples the generation. Added in 0.7.0. | yes |
+| `LengthCutNoOutput` | `used`, `limit` | A completion ended at the output limit with no visible text while the anchored context figure showed room. No compaction ran. Raise the client's `max_tokens` or retry the turn. Added in 0.7.0. | yes |
 | `RateLimitEscalation` | `attempts`, `retry_after` | The stream handler honored the provider's throttling up to its ceiling and gave up on this model. The engine feeds this into the model breaker, so later turns can route to a fallback. | yes |
 
 ## Building a ToolNotFound

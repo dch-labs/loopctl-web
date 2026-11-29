@@ -23,6 +23,10 @@ flowchart TB
 
 **Recovering** means the cooldown has passed, so requests go back to the primary on probation. Two successes close the breaker, and a rate-limit failure re-trips it instantly.
 
+Since 0.7.0 the recovery check runs after each turn's asynchronous preparation as well as before the request. A cooldown that lapses while preparation awaits still opens the turn on the primary, and the opening estimate is computed under the model that serves it.
+
+The same release books a [stream repetition guard](/core-data/repetition-guard/) abort as a model failure, so a looping model trips the breaker like a failing one.
+
 A transient failure during recovery resets the success streak and stacks toward a re-trip at `trip_threshold`. Only rate-limit failures could end probation before, which let a failing primary keep the probe alive forever.
 
 ### One threshold nuance

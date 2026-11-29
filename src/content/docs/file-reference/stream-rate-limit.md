@@ -20,6 +20,6 @@ Your provider identity is the base URL, so OpenAI and Ollama get independent buc
 
 The handler's `gate_on_rate_limit` sleeps in slices bounded by `rate_limit_max_wait`, default 30s, and then proceeds regardless. Risking a 429 beats hanging your run.
 
-Reactive throttling, which honors 429 responses, lives in the handler's retry ladder. This module is its proactive complement.
+Reactive throttling, which honors 429 responses, lives in the handler's retry ladder. This module is its proactive complement. Since 0.7.0 that ladder's hintless wait doubles per attempt, in `handler.rs` rather than here.
 
 Deep dive: [Stream events](/core-data/stream-events/).

@@ -162,6 +162,12 @@ fact the page already carries, so a facts run is not clean at zero:
   statements, including the headings "What a cancel actually does", "Why not
   kill it outright?", "After a failed run: what now?", "The one thing Modify
   does not do", and "Gotchas collected here". None had an inbound anchor link.
+- The 0.7.0 group, facts the release replaced: `v0.6.0` and `6.0` in `guide.md`
+  and `start-here/what-is-loopctl.md`, now `v0.7.0`; `hint-honored` in the
+  `core-data/stream-events.md` pseudo-code, whose rate-limit line now names the
+  doubling floor; and the `engine/termination.md` path block's old length-cut
+  lines (`above`, `honest`, two arrows), rewritten for the anchored arm with
+  `CompactionStalled` and `ContextExceeded` kept.
 
 Measured against the text before the 2026-11-22 wording pass, `master` at
 `0dbbe3e`, the corpus sits at 79 flagged pages. That is the pass line. Treat a
@@ -183,4 +189,4 @@ over any scratch copy: `git archive master src/content/docs | tar -x -C
 reads as different prose, so diff against it only deliberately.
 
 Both scripts live in `scripts/`. A batch is done when both pass and
-`npm run build` reports 203 content pages.
+`npm run build` reports 205 content pages.

@@ -157,6 +157,9 @@ The same noun often behaves differently in those two places.
 | **SearchSource** | The search seam, which is a `ContentSource` that can also walk entries, sniff binaries, and bound reads, so one trait serves your `Glob`, `Grep`, `CodeSearch`, and `Tree`. |
 | **MCP sync** | `McpToolProvider::sync_into`, which re-lists a server and mirrors the diff into a live registry: added register, dropped remove, identical survivors untouched, changed survivors refreshed in place (0.4.1). |
 | **Structured content** | The MCP `structuredContent` lane: a server's JSON payload validated against its declared `outputSchema` on the client side, emitted for `DisplayHint::Json` results on the server side (0.4.1). |
+| **Stream repetition guard** | The armed-by-default detector that aborts a model call whose output repeats one byte window verbatim or runs away on one character, reporting the period and the repeat count (0.7.0). |
+| **Runaway line** | `SINGLE_CHAR_RUNAWAY_BYTES`, the 4 KiB a trailing run of one character must reach before the guard reports it, counted in whole copies of the character. |
+| **Length-cut refusal** | `LoopError::LengthCutNoOutput`, the ending a length-cut salvage takes when the anchored context figure shows the conversation had room, so no compaction runs (0.7.0). |
 
 ## Design and pattern terms
 
@@ -185,6 +188,7 @@ These terms come from the [Principles](/principles/sans-io/) pages, which cover 
 | **Lane, in a stream** | One interleaved content channel inside a single streamed reply, whether text, thinking, or one tool call, identified by its index, so fragments route to slots by kind and index. |
 | **Determinism seam** | The general shape behind `Clock`, `IdGen`, and `Rng`, where every nondeterministic input enters through a trait you can replace, so "same run, same bytes" becomes testable. |
 | **Park and resume** | Suspending a run at a safe boundary with nothing in flight and state coherent, then continuing it later from an external answer, which is the ask channel's lifecycle. |
+| **Progressive rate-limit backoff** | The hintless rate-limit wait that doubles from `default_delay` on each consecutive hit up to `max_delay`, while a present `Retry-After` is honoured exactly (0.7.0). |
 | **Landing verification** | Checking the result of an operation against the target it promised, such as post-compaction size against your landing target, rather than trusting the operator's self-report. |
 
 ## Provider terms
@@ -224,6 +228,7 @@ These terms come from the [Principles](/principles/sans-io/) pages, which cover 
 | **Capability probe** | The Anthropic client's per-model read of `GET /v1/models/{model}`, which decides the thinking control spelling the model accepts (0.5.0). |
 | **Conformance suite** | The one behavioral contract, five families, that every provider client runs over its recorded cassettes, where the fixture is the oracle (0.5.0). |
 | **Price table** | The vendored, dated set of per-family rates in `curated_prices.json`, the one source every cost estimate and USD budget line reads (0.5.0). |
+| **Delisted tier** | A model tier the price listing dropped, such as `mimo-v2.5-pro`, which prices as unpriced rather than inheriting its base family's rate (0.7.0). |
 | **Micro-dollar** | The millionth-of-a-dollar integer unit all cost math runs in, so a total never floats. |
 
 ## Rust terms used here

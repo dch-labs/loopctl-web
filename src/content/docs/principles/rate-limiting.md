@@ -110,7 +110,7 @@ Prevention is a guess. Your server's answer is a measurement. When a 429 still a
 
 2. Your wait is capped at 60 s so a hostile or broken hint cannot freeze your agent.
 
-3. **Retry with the hint as the delay**, up to `fallback_after_retries`, default 3, times.
+3. **Retry with the hint as the delay**, up to `fallback_after_retries`, default 3, times. With no parseable hint, your wait starts at `default_delay`, 5 s, and doubles on each consecutive hit up to the cap (0.7.0).
 
 4. **Escalate.** Still limited after 3 tries, your failure becomes `RateLimitEscalation` and is reported to the [model circuit breaker](/safety/fallback/), which can reroute the whole turn to a backup model.
 
@@ -130,11 +130,13 @@ Your server is overloaded rather than rationing, so it gets the same treatment w
 
 **Delay: how the hint is honored.** `Retry-After` is parsed as delta-seconds, and as an HTTP-date when you build the `providers` feature on, then reduced to `min(hint, 60 s)`.
 
-The cap is what keeps a hostile or broken hint from freezing your agent. With no hint at all your default is 5 s.
+The cap is what keeps a hostile or broken hint from freezing your agent. With no hint at all your first wait is 5 s, and each consecutive hintless hit doubles it up to the cap.
+
+That ramp arrived in 0.7.0, because a flat 5 s ladder never outlasts a quota window measured in minutes.
 
 Every wait of yours is additionally clamped to the turn's remaining total deadline.
 
-**Escalation: the exact rungs.** Your retries 1 to 3 honor the hint. The 4th rate-limit failure escalates, as `RateLimitEscalation { attempts, retry_after }`, recorded on your model breaker as `FailureKind::RateLimit`.
+**Escalation: the exact rungs.** Your retries 1 to 3 honor the hint, or the doubling floor when there is none. The 4th rate-limit failure escalates, as `RateLimitEscalation { attempts, retry_after }`, recorded on your model breaker as `FailureKind::RateLimit`.
 
 Past the 5th comes a hard stop, then the non-streaming fallback if you enable it, else failure.
 

@@ -160,11 +160,17 @@ Taken as a completed turn, it used to end the run silently on an unfinished thou
 
 The salvage runs against it: the truncated message is never recorded, the history compacts toward the salvage target, and the turn is reissued once.
 
+Since 0.7.0 the salvage consults ground truth first. When the attempt's own usage report arms your anchor, the anchored figure decides through the natural trigger before any retry limit. A figure over a line compacts and retries as before.
+
+Below both lines, the run ends with `LoopError::LengthCutNoOutput { used, limit }`, carrying the measured figures, and no compaction runs. A backend that reports no usage, or a run with the window disabled, keeps the compact-and-retry shape.
+
 The turn's events stay paired. The truncated attempt closes with a failed turn-end carrying its real usage, because that request succeeded and its spend was real.
 
 What the turn's record and the run's totals keep is the salvaged retry's figures, so the two readings stay deliberately apart.
 
-A second length cut on the same turn, or one compaction cannot rescue, fails the run with `ContextExceeded` carrying the machine's figure floored just above the window. A forced pass that can no longer make progress surfaces the genuine `CompactionStalled` instead.
+A second length cut on the same turn, or one compaction cannot rescue, fails the run with `ContextExceeded` carrying the machine's figure floored just above the window.
+
+When the measured figure sits below both lines, the second cut fails with `LengthCutNoOutput` instead, because the measurement outranks the retry count. A forced pass that can no longer make progress surfaces the genuine `CompactionStalled` instead.
 
 Truncation and overflow are independent per-turn slots, so either can rescue the same turn after the other. A fresh turn you start is never denied by a prior turn's spent slot.
 

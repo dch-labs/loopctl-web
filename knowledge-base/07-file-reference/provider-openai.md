@@ -19,3 +19,7 @@ The Chat Completions client — base of the whole compatible family. (~3,950 lin
 - Non-streaming: non-JSON tool arguments are an `ApiError` (not silently `{}`); all-zero usage collapses to `None`.
 
 Deep dive: [OpenAI](../05-providers/02-openai.md).
+
+## Changes in 0.7.0
+
+The builder gained `with_max_tokens`, `with_presence_penalty`, and `with_frequency_penalty`. Each stays off the wire until set, and a NaN or infinite penalty fails `build`. A leading `</think>` in `reasoning_content` is the lane boundary: everything after the first close tag is content, the tag is never stored, and a tag split across deltas resolves on the next fragment.

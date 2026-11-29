@@ -11,7 +11,7 @@ Pull a local model, clone the repository, and run the shipped example from its r
 ```bash
 git clone https://github.com/dch-labs/loopctl.git
 cd loopctl
-git checkout v0.6.0
+git checkout v0.7.0
 ollama pull qwen3.8:27b
 cargo run --example local-quickstart --features ollama
 ```

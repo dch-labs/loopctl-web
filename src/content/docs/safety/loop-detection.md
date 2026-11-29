@@ -117,4 +117,5 @@ If a warning fires and a human or your code has dealt with it, `acknowledge_loop
 - [Windows, averages, and similarity](/principles/measuring-repetition/) covers the sliding window and fingerprint hashing this detector is built on.
 - [Convergence detection](/safety/convergence/) is the sibling detector for repeated answers.
 - [Tool dispatch](/engine/tool-dispatch/) covers where the checks plug in.
+- [Stream repetition guard](/core-data/repetition-guard/) catches a model repeating text, where this detector catches repeated tool calls.
 - [File reference: detection](/file-reference/detection/)

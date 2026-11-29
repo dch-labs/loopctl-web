@@ -6,9 +6,9 @@ This file holds your single error enum for every framework operation. `LoopError
 
 ## Key items
 
-`LoopError` has 23 variants, and 0.4.0 adds `CompactionFailed`, `CompactionStalled`, and `BudgetExhausted`. See [the errors page](/core-data/errors/) for the full table with triggers.
+`LoopError` has 25 variants. 0.4.0 added `CompactionFailed`, `CompactionStalled`, and `BudgetExhausted`, and 0.7.0 added `RepetitionDetected { period_bytes, repeats, usage }` and `LengthCutNoOutput { used, limit }`, both recoverable. See [the errors page](/core-data/errors/) for the full table with triggers.
 
-`is_recoverable()` returns true for `ToolExecution`, `Api`, `ContextExceeded`, `Reflection`, and `RateLimitEscalation`.
+`is_recoverable()` returns true for `ToolExecution`, `Api`, `ContextExceeded`, `Reflection`, and `RateLimitEscalation`, and since 0.7.0 for `RepetitionDetected` and `LengthCutNoOutput`.
 
 `is_cancelled()` returns true only for `Cancelled`.
 

@@ -122,8 +122,9 @@ Deep dives: [state machine](/engine/state-machine/) · [driver loop](/engine/dri
 | `src/api/probe.rs` | Model-probe types: `ModelInfo`, `ModelMetadata`, `PingReport`, `ProbeClass` (0.5.0). |
 | `src/api/error.rs` | `ApiError` — provider errors, plus "is this worth retrying?" classification. |
 | `src/stream.rs` | Streaming events (`StreamEvent` deltas) and the accumulator that assembles a full reply from them. |
-| `src/stream/handler.rs` | `StreamHandler` — retries, timeouts, rate-limit handling, fallback to non-streaming [feature: streaming]. |
+| `src/stream/handler.rs` | `StreamHandler` — retries, timeouts, rate-limit handling, fallback to non-streaming [feature: streaming]. Carries the repetition guard since 0.7.0. |
 | `src/stream/rate_limit.rs` | A token-bucket rate limiter, shared per provider endpoint. |
+| `src/stream/repetition.rs` | The stream repetition guard: byte-level detection of verbatim loops and one-character runaways. |
 | `src/provider.rs` | Shared provider plumbing + one-function profiles (`ollama()`, `deepseek()`, ...). |
 | `src/provider/forensics.rs` | Request-id and rate-limit capture at HTTP time (0.5.0). |
 | `src/provider/openai.rs` | OpenAI client (also the base for Ollama, DeepSeek, Grok, Azure, Moonshot). |
@@ -134,7 +135,7 @@ Deep dives: [state machine](/engine/state-machine/) · [driver loop](/engine/dri
 | `src/provider/sse.rs` | The reader for SSE (Server-Sent Events) — how streaming bytes arrive. |
 | `src/provider/grammar.rs` | Grammar-constrained tool calls for local models (vLLM `guided_json`). |
 
-Deep dives: [API client](/core-data/api-client/) · [stream events](/core-data/stream-events/) · [providers](/providers/overview/) · [model probes](/providers/probes/) · [wire forensics](/providers/forensics/) · [embeddings](/providers/embeddings/)
+Deep dives: [API client](/core-data/api-client/) · [stream events](/core-data/stream-events/) · [repetition guard](/core-data/repetition-guard/) · [providers](/providers/overview/) · [model probes](/providers/probes/) · [wire forensics](/providers/forensics/) · [embeddings](/providers/embeddings/)
 
 ## Telemetry and cost
 

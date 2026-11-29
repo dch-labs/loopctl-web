@@ -213,3 +213,7 @@ Deep dives: [messages](../01-core-data/01-messages.md) · [errors](../01-core-da
 | `TESTING.md` | The project's testing philosophy (written, but useful to users too). |
 
 Deep dives: [derive macro](../06-integration/03-derive-macro.md) · [MCP](../06-integration/02-mcp.md) · [testing](../06-integration/05-testing.md) · [loopctl-client](../06-integration/07-loopctl-client.md) · [file-by-file reference](../07-file-reference/README.md)
+
+## New in 0.7.0
+
+`src/stream/repetition.rs` is the stream repetition guard, byte-level detection of verbatim loops and one-character runaways. `src/stream/handler.rs` carries the guard. Deep dive: [stream repetition guard](../01-core-data/09-repetition-guard.md).

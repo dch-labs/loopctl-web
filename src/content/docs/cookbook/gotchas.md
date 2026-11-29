@@ -232,4 +232,22 @@ Thought summaries that earlier versions dropped now arrive as `MessagePart::Thin
 
 The minimum supported Rust version rose from 1.98, and older toolchains stop compiling the crate. Pin your project with `rustup override set 1.100.0`. Companion crates moved together, so one pin covers the family.
 
+### 48. The repetition guard is armed by default (0.7.0)
+
+A model that repeats a 48-byte window four times, or one character for 4 KiB, fails the turn with `LoopError::RepetitionDetected`. Generated tables and identical CSV rows can trip it.
+
+Raise `min_repeats` or `min_period_bytes` on `RepetitionGuardConfig`, or set `enabled` to `false` for the legacy behavior. The guard never retries and never falls back unstreamed, because a fresh attempt replays the same sampling.
+
+### 49. A length cut with room now ends the run (0.7.0)
+
+A completion that stops at `max_tokens` with no visible text used to force an emergency compaction. Since 0.7.0 the attempt's own usage report decides first. A figure below both lines ends the run with `LoopError::LengthCutNoOutput`, and no history is evicted. Raise the client's `max_tokens` with `with_max_tokens`, or retry the turn.
+
+### 50. A hintless rate limit now doubles its wait (0.7.0)
+
+A 429 with no parseable `Retry-After` used to sleep a flat `default_delay`, 5 s under the defaults. It now doubles on each consecutive hit, 5, 10, 20 s, up to `max_delay`. A host that tuned sleeps around the flat floor sees longer waits. A present hint is still honoured exactly.
+
+### 51. A delisted model tier prices as unpriced (0.7.0)
+
+The price table no longer lets a delisted tier inherit its base family's rate by prefix. `mimo-v2.5-pro` answers `None`, so an armed `cost_usd` line refuses the next request as unpriced. Add a `prices.d/` override row for a model you still serve.
+
 For cross-referenced deep dives, see [engine](/engine/driver-loop/), [compaction](/engine/compaction/), [middleware](/safety/middleware/), [detection](/safety/loop-detection/), and [streaming](/core-data/stream-events/).

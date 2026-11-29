@@ -21,3 +21,7 @@ A family with no cache column prices cached traffic at the base input rate, neve
 The `import_openrouter_prices` example is the refresh tool, and `--check` turns it into a drift probe with a fence against a broken listing.
 
 For the deep dive, see [Prices and cost](../06b-telemetry/04-pricing.md).
+
+## Changes in 0.7.0
+
+`DELISTED_TIERS` names four `mimo-v2.5-pro` spellings that never inherit a shorter family's row since 0.7.0. A lookup that falls through one answers `None`, while a `prices.d/` override row keyed at the tier still prices. The table vintage is 2026-11-28.

@@ -16,7 +16,7 @@ This page is your complete map: what triggers each ending, the code path it take
 | **MaxTurnsExceeded** | `turns_taken >= RunConfig::max_turns` (default 200) | `Err(LoopError::MaxTurnsExceeded { max })` |
 | **Cancelled** | The cancel signal fired | `Err(LoopError::Cancelled)` — clean stop, not a failure |
 | **ContextExceeded** | Compaction could not shrink enough | `Err(LoopError::ContextExceeded { used, limit })` |
-| **Failed** | Any other error: provider unavailable, loop detected, recovery exhausted... | `Err(the matching LoopError)` |
+| **Failed** | Any other error: provider unavailable, loop detected, a repetition loop, recovery exhausted... | `Err(the matching LoopError)` |
 
 The retention asymmetry is new in 0.4.0. **`Completed` commits all of `pending`.** **`Cancelled` and ordinary failures salvage the coherent prefix**, so completed turns commit and the in-flight exchange drops. That means an interrupt costs you one turn, not the run's conversation.
 
@@ -73,14 +73,17 @@ You have several entrances here and one family, plus, since 0.4.0, one rescue in
    → the same turn is re-requested against the compacted history
    → a repeat rejection on the spent turn is a genuine misfit: ContextExceeded
 
-0b) length-cut salvage (0.5.0, first cut only):
+0b) length-cut salvage (0.5.0; reads the anchored figure since 0.7.0):
    a completion ends at max_tokens with no visible text and no tool calls
-   → the truncated message is never recorded, the history compacts
+   → the truncated message is never recorded
+   → this attempt's usage report anchors a figure below both lines:
+     LengthCutNoOutput { used, limit }, no compaction (0.7.0)
+   → no usage report, or the window disabled: the history compacts
      toward the salvage target, and the turn is reissued once
-   → a second cut on the same turn, or one compaction cannot rescue,
-     is a genuine misfit: ContextExceeded with the figure floored just
-     above the window (or the machine's honest CompactionStalled when a
-     forced pass can no longer make progress)
+   → a second cut measured below both lines: LengthCutNoOutput
+   → a second cut still over-full, or one compaction cannot rescue:
+     ContextExceeded with the figure floored just above the window
+     (or CompactionStalled when a forced pass can no longer make progress)
 
 A) compactor overflow:
    ContextManager.compact_with_reason → Err(ContextOverflow)
@@ -160,6 +163,8 @@ Fix the cause first, or you will see the same failure:
 | `ContextExceeded` / `CompactionStalled` | bigger window; the `FallbackCompactor` chain; prune (`set_prune`) to reclaim tool outputs; trim large tool outputs (`OutputLimitMiddleware`) |
 | `BudgetExhausted` | raise the [budget gate](/safety/budget-gate/)'s limits or let the run end — the point of a budget |
 | `LoopDetected` | fix the tool the model is stuck on; tune detection thresholds; check `ToolSignature` extraction |
+| `RepetitionDetected` | raise `min_repeats` or `min_period_bytes` when the repeated content is legitimate, set sampling penalties or a completion budget on the client, or configure a fallback model (0.7.0) |
+| `LengthCutNoOutput` | raise the client's `max_tokens`, or retry the turn (0.7.0) |
 | `Api` / `RateLimitEscalation` | configure [fallback models](/safety/fallback/) and a rate limiter |
 | `ToolRecoveryExhausted` | install a better [reflector](/safety/reflection/) or fix the tool |
 | `FallbackExhausted` | wait out the cooldown (default 60s — the next turn probes the primary) or add chain depth |

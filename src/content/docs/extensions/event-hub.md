@@ -40,7 +40,7 @@ The three types, and the rule that keeps them open-ended:
 
 - **`LoopEvent`** is the stream vocabulary. There is one variant per engine event, and each carries the same payload the observer context carried.
 
-- The variants cover `RunStarted`, `TurnStarted`, `TextDelta`, `ThinkingDelta`, `ToolCall`, `ToolResult`, `GateDecision`, and `TurnEnded`, plus the `Compaction*` and `Fallback*` families, `ModelSwitched`, and `BudgetWarn`.
+- The variants cover `RunStarted`, `TurnStarted`, `TextDelta`, `ThinkingDelta`, `ToolCall`, `ToolResult`, `GateDecision`, and `TurnEnded`, plus the `Compaction*` and `Fallback*` families, `ModelSwitched`, `BudgetWarn`, and `RepetitionDetected` (0.7.0).
 
 - That enum is `#[non_exhaustive]`, and the `Unknown` variant forwards an unknown kind's raw envelope. That is how an old consumer survives a new event without breaking.
 

@@ -22,6 +22,8 @@ Learn this vocabulary once and you can debug any provider's stream.
 
 `StreamError::InvalidToolInputJson` is your accumulator's only error.
 
+`pub mod repetition` exposes the stream repetition guard since 0.7.0. See [repetition.rs](/file-reference/stream-repetition/).
+
 ## Behavior notes
 
 Treat the lifecycle order as a contract: `MessageStart → (PartStart → deltas → PartStop)* → MessageDelta → MessageStop`.

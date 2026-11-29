@@ -196,12 +196,14 @@ Everything the handler spends, in one view:
 |---|---|---|
 | Timeouts | `initial_event_timeout` 2 min, `per_event_timeout` 3 min, `total_stream_timeout` 5 min, `max_consecutive_timeouts` 10 | silence and stalls |
 | Transport retries | `max_retries` 3, `base_delay_ms` 100, `max_delay_ms` 10 s, `jitter_factor` 0.1 | connection errors, 5xx, 408, never 429 |
-| Rate-limit retries | `respect_retry_after` on, `default_delay` 5 s, `max_delay` 60 s, `fallback_after_retries` 3, `max_retries` 5 | 429, 503, 529 |
+| Rate-limit retries | `respect_retry_after` on, `default_delay` 5 s, `max_delay` 60 s, `fallback_after_retries` 3, `max_retries` 5, with a hintless wait that doubles per attempt (0.7.0) | 429, 503, 529 |
 | Proactive throttle | optional `RateLimiter` plus `rate_limit_max_wait` 30 s | spending requests evenly before the server complains |
 
 Caveat: those defaults describe a configured handler. If you never install one, the engine wires a passthrough handler instead: every timeout is `Duration::MAX`, both retry budgets are zero, and there is no fallback.
 
-Without one, a stream works until its first failure, and nothing protects it beyond that. Installing a stream handler is how you opt into the whole table above.
+Without one, a stream works until its first failure, and nothing protects it beyond that.
+
+Since 0.7.0 that passthrough handler still carries the repetition guard, armed with its defaults, so a degenerate loop fails the turn even with no handler installed. Installing a stream handler is how you opt into the whole table above.
 
 ### One attempt
 
@@ -229,7 +231,7 @@ stream_turn(request):
         not retryable      → Fail now
         total deadline hit → fallback rescue (if on), else Fail
         transport-shaped   → jittered backoff (budget 4) → Retry
-        rate-limit-shaped  → hint-honored wait (budget 5) → Retry / Escalate
+        rate-limit-shaped  → hint, or a doubling floor, as the wait (budget 5) → Retry / Escalate
   return (accumulated message, usage, stop reason)
 ```
 
@@ -253,6 +255,7 @@ Completed < TotalTimeout < EventTimeout < RateLimited < InitFailed < FallbackToN
 | `TotalTimeout` | the 5-minute total deadline expired | partial-data flag, event count |
 | `EventTimeout` | stalls beat the per-event limits | partial-data flag, consecutive count |
 | `RateLimited` | throttled past the reactive budget | detail, partial-data flag |
+| `RepetitionDetected` | the guard aborted a verbatim loop or a one-character runaway (0.7.0) | period, repeats, partial-data flag, usage |
 | `InitFailed` | the stream never opened at all | last error, attempts made |
 | `FallbackToNonStreaming` | rescued by the one-shot unstreamed request | nothing |
 | `Cancelled` | the cancel signal arrived | nothing |
@@ -268,6 +271,7 @@ Streaming stops when the total deadline expires or the transport budget is spent
 - On success the handler emits the `Fallback { message, stop_reason, usage }` event. The engine adopts the complete reply wholesale and abandons the accumulator.
 - On failure you get `FallbackFailed { stream_outcome, fallback_error }`, so the stream failure and the fallback failure travel together in one error.
 - Rate limits never trigger the rescue. A 429 is charged against the model's quota however the bytes travel, so the ladder escalates instead of re-asking unstreamed.
+- A repetition verdict never triggers the rescue either. The completed answer the rescue would adopt runs through the same guard before the handler yields it.
 
 ### HandlerEvent
 
@@ -278,12 +282,13 @@ The handler yields three kinds of event, and your consumer has to handle all thr
 - The engine resets its accumulator and fires the `on_attempt_reset` observer once per retried attempt, never on the first. Your live display should treat that as the cue to wipe its partial render.
 - `Fallback { message, ... }` means streaming gave up and this is the complete reply from the non-streaming rescue.
 
-Four behaviors are pinned by tests, so you can build on them:
+Five behaviors are pinned by tests, so you can build on them:
 
 - A truncated stream is not a finished one. A stream that ends without `MessageStop` is treated as truncated and retried, or rescued by fallback.
 - Permanent errors never retry. A 401 for a bad key or a 404 costs exactly one attempt. Only 5xx, timeouts, and rate limits get the ladder.
 - Rate-limit escalation is not same-model fallback. By default, exhausting rate-limit retries escalates to the model-level [fallback manager](/safety/fallback/) rather than retrying the same endpoint unstreamed.
 - Everything is cancel-aware. Cancellation during backoff, during the event loop, or during fallback returns immediately.
+- A repetition verdict never retries. Since 0.7.0 a verbatim loop or a one-character runaway ends the attempt with `RepetitionDetected`. The handler does not retry it and does not try the unstreamed rescue, because a fresh attempt replays the same sampling. See the [stream repetition guard](/core-data/repetition-guard/).
 
 ### Callbacks
 
@@ -305,6 +310,7 @@ Honoring 429 responses and their `Retry-After` headers is the reactive half, whi
 
 - [Backoff and jitter](/principles/backoff-and-jitter/) covers the math behind the retry ladder.
 - [Rate limiting](/principles/rate-limiting/) derives the token bucket and the `Retry-After` ladder from scratch.
+- [Stream repetition guard](/core-data/repetition-guard/) covers the detector the handler runs on every delta.
 - [API client](/core-data/api-client/) covers the trait producing these events.
 - [The LLM turn](/engine/llm-turn/) covers how the engine drives streaming and non-streaming turns.
 - [File reference: stream.rs](/file-reference/stream/)

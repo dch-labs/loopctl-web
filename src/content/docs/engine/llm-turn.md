@@ -147,6 +147,8 @@ Only `ToolCall` continues your agent loop, while `MaxTokens` and `StopSequence` 
 
 5. `on_stream_failure` fires, always except on cancel, and the original error returns to your caller unchanged.
 
+A repetition verdict takes its own path since 0.7.0. The handler's `RepetitionDetected` outcome maps to the typed `LoopError::RepetitionDetected`. `on_repetition_detected` fires first with the verdict's numbers. A refused completion's usage is booked against the served model before the failure is recorded. See the [stream repetition guard](/core-data/repetition-guard/).
+
 The routing that precedes all of this: `routed_model()` answers the original model while your breaker is `Primary` and the active backup while it is `Fallback`.
 
 That answer is written into the request's options as a per-request override, so your shared client is never mutated.

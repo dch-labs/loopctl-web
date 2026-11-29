@@ -3,14 +3,14 @@ import '../styles/custom.css';
 
 const sections = [
   { num: 'i.', name: 'Start here', count: 4, href: '/start-here/what-is-loopctl/', note: 'what loopctl is' },
-  { num: 'ii.', name: 'Core data', count: 8, href: '/core-data/messages/', note: 'messages, tools, selection' },
+  { num: 'ii.', name: 'Core data', count: 9, href: '/core-data/messages/', note: 'messages, tools, selection' },
   { num: 'iii.', name: 'The engine', count: 11, href: '/engine/state-machine/', note: 'every step of a run' },
   { num: 'iv.', name: 'Safety systems', count: 10, href: '/safety/loop-detection/', note: 'keeping runs safe' },
   { num: 'v.', name: 'Extensions', count: 7, href: '/extensions/observers/', note: 'observers, hooks, memory' },
   { num: 'vi.', name: 'Providers', count: 10, href: '/providers/overview/', note: 'five families, one trait' },
   { num: 'vii.', name: 'Integration', count: 7, href: '/integration/structured-output/', note: 'MCP, derive, presets' },
   { num: 'viii.', name: 'Telemetry', count: 4, href: '/telemetry/metrics/', note: 'metrics, spans, prices' },
-  { num: 'ix.', name: 'File reference', count: 124, href: '/file-reference/', note: 'one page per source file' },
+  { num: 'ix.', name: 'File reference', count: 125, href: '/file-reference/', note: 'one page per source file' },
   { num: 'x.', name: 'Cookbook', count: 2, href: '/cookbook/recipes/', note: 'recipes and known gotchas' },
   { num: 'xi.', name: 'Principles', count: 12, href: '/principles/sans-io/', note: 'the design rationale' },
 ];
@@ -19,6 +19,7 @@ const safety = [
   { name: 'Middleware', href: '/safety/middleware/', desc: 'The tool dispatch pipeline: timeouts, permission gates, output limits, and redaction, in a stack you compose.' },
   { name: 'Loop detection', href: '/safety/loop-detection/', desc: 'Detects repeated tool calls and stops the run instead of wasting further turns.' },
   { name: 'Convergence detection', href: '/safety/convergence/', desc: 'Recognizes repetition that is progress rather than a loop, so legitimate work continues.' },
+  { name: 'Repetition guard', href: '/core-data/repetition-guard/', desc: 'Stops a model stuck repeating one stanza or one character in seconds, before it decodes to the output cap. On by default since 0.7.0.' },
   { name: 'Model fallback', href: '/safety/fallback/', desc: 'Circuit breakers that move a failing run to a backup model mid-run.' },
   { name: 'Reflection & recovery', href: '/safety/reflection/', desc: 'Turns a failure into a retry with a correction, instead of ending the run.' },
   { name: 'Tool health', href: '/safety/tool-health/', desc: 'Scores tools from their recent results and stops calling the unreliable ones.' },
@@ -27,7 +28,7 @@ const safety = [
 ];
 
 const ideas = [
-  { name: 'You own the decisions', desc: 'the framework owns the mechanics. Nothing runs that you did not enable, and no model is picked for you.' },
+  { name: 'You own the decisions', desc: 'the framework owns the mechanics. Nothing is on that you cannot turn off, and no model is picked for you.' },
   { name: 'Bring your own model', desc: 'five provider families built in, OpenAI-compatible profiles for the rest, or your own behind one trait, ApiClient.' },
   { name: 'Tools are plain Rust', desc: 'a name, a description, a schema, and an async function. Let #[derive(Tool)] write the scaffolding.' },
   { name: 'No panics', desc: 'the crate builds with panic = "deny". A crashing tool becomes an error the model can read and react to.' },
@@ -98,9 +99,9 @@ const ideas = [
           </div>
         </div>
         <div class="masthead-meta">
-          <span>v0.6.0</span>
+          <span>v0.7.0</span>
           <span class="ornament">§</span>
-          <span>shipped 18 November 2026</span>
+          <span>shipped 29 November 2026</span>
           <span class="ornament">§</span>
           <span>MIT OR Apache-2.0</span>
           <span class="spacer"></span>
@@ -116,7 +117,7 @@ const ideas = [
           <div class="hero-main">
             <div class="hero-eyebrow">
               <span class="hero-label">A Rust framework for building agents</span>
-              <span class="hero-marker">201-page knowledge base · grounded in the source code</span>
+              <span class="hero-marker">203-page knowledge base · grounded in the source code</span>
             </div>
             <h1 class="hero-title">
               The agent loop,<br />
@@ -315,7 +316,7 @@ const ideas = [
 
             <g class="diag">
               <rect class="rail-box" x="30" y="500" width="820" height="115" rx="6" />
-              <text class="rail-header" x="440" y="534">the guardrails: all opt-in</text>
+              <text class="rail-header" x="440" y="534">the guardrails: opt-in machinery</text>
               <g class="g-chip">
                 <rect x="45" y="548" width="188" height="52" rx="4" />
                 <text class="g-chip-name" x="139" y="571">middleware</text>
@@ -432,9 +433,9 @@ const ideas = [
             <h2 class="section-title">Long runs fail in small ways. <em>These systems catch them.</em></h2>
             <p class="section-deck">
               The hard part of an agent is not the model. It is everything around it: the loop,
-              the tools, the failures, the memory. Every system below is opt-in and composable,
+              the tools, the failures, the memory. Every system below is composable,
               and each one has a page in the knowledge base stating exactly when it fires and
-              what it costs.
+              what it costs. All are opt-in except the repetition guard, which is armed by default.
             </p>
           </div>
         </div>
@@ -443,7 +444,7 @@ const ideas = [
             safety.map((item, i) => (
               <a class="library-item" href={item.href}>
                 <span class="lib-num">
-                  {['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][i]}.
+                  {['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'][i]}.
                 </span>
                 <span class="lib-body">
                   <span class="lib-title">{item.name}</span>
@@ -537,7 +538,7 @@ const ideas = [
           </div>
         </div>
         <div class="colophon-foot">
-          <span>loopctl · v0.6.0</span>
+          <span>loopctl · v0.7.0</span>
           <p class="colophon-pipeline">Astro · Starlight · Pagefind</p>
           <span>© 2026 dch-labs</span>
         </div>

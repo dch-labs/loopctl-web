@@ -52,4 +52,8 @@ Watch the deferral dance. A turn whose fuller payload with transients crosses th
 
 The `Done` arm matches every outcome variant explicitly, so a future variant forces a compile error here rather than slipping through.
 
+`arm_first_turn` runs the fallback recovery check and the model-scoped estimate reset after the asynchronous turn preparation since 0.7.0. The opening figure is therefore computed under the model that will serve the turn.
+
+`truncation_salvage` reads the usage-anchored figure first since 0.7.0. A figure below both lines ends the run with `LengthCutNoOutput` and no compaction, while a report-less attempt keeps the compact-and-retry shape.
+
 For the deep dive, see [The driver loop](/engine/driver-loop/).

@@ -16,3 +16,7 @@ Every observer callback and hook notification in the engine is fired from here. 
 - `on_model_switched` fires from `note_routed_model` on every routing change (trip, chain advance, recovery), deduplicated against the last routed model.
 
 Deep dive: [Observers](../04-extensions/01-observers.md).
+
+## Changes in 0.7.0
+
+`notify_repetition_detected` fires the stream repetition guard's observer event. `observe_attempt_usage` books a report against the model the request actually served, so a host model override is priced at its own rate. Only the guard's rejection of a completed response carries a usage report on a failed turn-end event; every other failure reports zeros.

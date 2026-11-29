@@ -173,3 +173,7 @@ This trail is **never touched by compaction** — even after the conversation is
 - [Stream events](../01-core-data/04-stream-events.md) — the handler's retry/fallback ladder.
 - [Fallback](../03-safety/04-fallback.md) — what "the routed model" means.
 - [The driver loop](02-driver-loop.md) — where this fits.
+
+## The repetition verdict path (0.7.0)
+
+The handler's `RepetitionDetected` outcome maps to the typed `LoopError::RepetitionDetected`. `on_repetition_detected` fires first with the verdict's numbers, and a refused completion's usage is booked against the served model before the failure is recorded. With no stream handler installed, the managers' own passthrough-shaped fallback handler serves and carries the bundle's guard knobs.

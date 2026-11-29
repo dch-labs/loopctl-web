@@ -17,3 +17,7 @@ Every context struct an observer can receive, all `Debug + Clone`, all fields pu
 - `CompactedContext.tokens_before` is reconstructed (after + saved) and excludes transients.
 
 Deep dive: [Observers](../04-extensions/01-observers.md).
+
+## Changes in 0.7.0
+
+`RepetitionDetectedContext { turn, period_bytes, repeats, partial_text_bytes }` arrived in 0.7.0 and pairs with the guard's typed error.

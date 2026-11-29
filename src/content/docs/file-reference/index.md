@@ -48,6 +48,7 @@ The tables below gather those pages by area, and every row links to the deep div
 | [`stream.rs`](/file-reference/stream/) | Stream events, deltas, stop reasons, the accumulator. |
 | [`stream/handler.rs`](/file-reference/stream-handler/) | `StreamHandler`: retries, timeouts, fallback. |
 | [`stream/rate_limit.rs`](/file-reference/stream-rate-limit/) | Token-bucket rate limiter. |
+| [`stream/repetition.rs`](/file-reference/stream-repetition/) | The stream repetition guard: verbatim loop and one-character runaway detection. |
 | [`structured.rs`](/file-reference/structured/) | Structured (JSON) output: trait, formats, constraints. |
 | [`provider.rs`](/file-reference/provider/) | Provider profiles + shared HTTP plumbing. |
 | [`provider/forensics.rs`](/file-reference/provider-forensics/) | Request ids and rate-limit snapshots captured at HTTP time (0.5.0). |

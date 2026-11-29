@@ -69,6 +69,8 @@ Facts about the bundle:
 
 Use `with_ask_resolver` and `with_ask_timeout` for the ask channel's engine half, described in [approvals](/safety/approvals/).
 
+Use `with_repetition_guard` to set the stream repetition guard's configuration, and `repetition_guard()` to read it (0.7.0). Installing a stream handler adopts the handler's configuration into the bundle. A later set restamps the handler's copy, so the last write governs both turn paths.
+
 Use `with_clock` and `with_id_gen` for the two determinism seams, covered in the [determinism file reference](/file-reference/determinism/). Those are `Clock` and `IdGen`, and the defaults are the system clock and UUIDs.
 
 Pair a `FixedClock` with a `SeededIdGen` and a run's timestamps and ids become byte-reproducible, which is what you want in a test harness.
@@ -95,7 +97,9 @@ Code that needs to use a bundle without knowing it is `LoopManagers` can narrow 
 
 ### One subtlety about streaming
 
-`StreamCapable::stream_handler()` never returns `None`. An unset handler yields a shared passthrough, which means no retries, no timeouts, and a total timeout that is effectively unbounded.
+`StreamCapable::stream_handler()` never returns `None`. Before 0.7.0 an unset handler yielded the shared passthrough, with no retries, no timeouts, and an unbounded total timeout.
+
+Since 0.7.0 the bundle owns a fallback handler instead, which carries your repetition-guard knobs. A disarmed or retuned guard therefore governs a handler-less streaming turn too.
 
 If you need to know whether a real handler is configured, compare against the passthrough default. The other answer is to always configure one.
 

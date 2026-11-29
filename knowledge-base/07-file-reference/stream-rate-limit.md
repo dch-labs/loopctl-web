@@ -16,3 +16,7 @@ The proactive rate limiter: wait *before* firing into a throttled endpoint, inst
 - Reactive throttling (honoring 429 responses) lives in the handler's retry ladder; this module is the proactive complement.
 
 Deep dive: [Stream events](../01-core-data/04-stream-events.md).
+
+## Changes in 0.7.0
+
+The reactive ladder's hintless wait doubles per attempt since 0.7.0, in `handler.rs` rather than here.

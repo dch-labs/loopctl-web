@@ -90,3 +90,7 @@ An SSE error object is classified: rate-limit family (`rate_limit_error`, codes 
 ## The fidelity boundary (0.6.0)
 
 This dialect's fidelity is text-only: `reasoning_content` both ways, with signature and redacted payloads never riding the wire. o-series models on the Chat Completions wire surface reasoning as usage token counts alone, and the Responses API's reasoning items belong to a wire this client does not speak. See [reasoning fidelity](../01-core-data/08-reasoning-fidelity.md).
+
+## Completion and sampling knobs, and the leading close tag (0.7.0)
+
+`with_max_tokens` sends `max_tokens` on every request. `with_presence_penalty` and `with_frequency_penalty` send the penalties as floats, unclamped, with OpenAI documenting -2.0 to 2.0. All three stay off the wire until you set them, a NaN or infinite penalty fails `build()`, and a later call wins. Since 0.7.0 the first `</think>` in `reasoning_content` is the lane boundary: everything after it is content, the tag is never stored, a generation with no close tag stays all thinking, and the non-streaming reader splits the same way.

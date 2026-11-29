@@ -12,7 +12,7 @@ Added in 0.5.0.
 
 `curated_prices.json` carries `table_version`, a `pricing_updated` date, and per-family rates: `input`, `output`, and optional `cache_read` and `cache_write`, all in USD per million tokens.
 
-The seed came from converting OpenRouter's public models listing on the table's own date. That gave 1,022 rows over 336 canonical models and 53 providers, so the table you load by default prices what people run. The current vintage reads 2026-11-02.
+The seed came from converting OpenRouter's public models listing on the table's own date. That gave 1,022 rows over 336 canonical models and 53 providers, so the table you load by default prices what people run. The current vintage reads 2026-11-28.
 
 Load it once and read from the static:
 
@@ -48,6 +48,10 @@ The [budget gate](/safety/budget-gate/) gained a fourth dimension, `Usd`. A turn
 Two rules keep it exact. A provider that reports no usage spends nothing on the line. The hard ceiling compares in micro-dollars, and the refusal carries the numbers.
 
 A model the table does not price refuses an armed line since 0.6.0. Your next request fails closed as `BudgetExhausted`, so price the model or leave the line unset.
+
+Since 0.7.0 a tier the listing delisted prices as unpriced instead of inheriting its base family's rate. Xiaomi's `mimo-v2.5-pro` is the case, because the 2026-11-24 refresh dropped its rows while `mimo-v2.5` stayed listed.
+
+A dated snapshot of the base model still inherits for you. So does a token that merely opens with the tier's letters. A `prices.d/` override row you key at the tier prices it again.
 
 ## Refreshing the table
 

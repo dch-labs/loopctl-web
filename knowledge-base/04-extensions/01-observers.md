@@ -127,3 +127,7 @@ Need many consumers of one event stream (a TUI *and* a metrics collector *and* a
 - [Hooks](02-hooks.md) — the controlling counterpart.
 - [Anatomy of a run](../00-start-here/03-anatomy-of-a-run.md) — where each event sits in the flow.
 - [`TrajectoryObserver` (file reference)](../07-file-reference/memory-trajectory.md) — a built-in observer that turns events into run records.
+
+## on_repetition_detected (0.7.0)
+
+`on_repetition_detected` is the 25th callback. It fires when the [stream repetition guard](../01-core-data/09-repetition-guard.md) aborts a degenerate generation loop and carries `RepetitionDetectedContext { turn, period_bytes, repeats, partial_text_bytes }`. Retrying is host policy, not engine policy.

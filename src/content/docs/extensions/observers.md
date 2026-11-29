@@ -55,6 +55,7 @@ agent.register_observer(Arc::new(Metrics { requests: AtomicUsize::new(0) }));
 | `on_model_switched` | On explicit switch and on every fallback routing change | `from`, `to` |
 | `on_loop_detected` / `on_convergence_detected` | When detection flags a pattern | Pattern text plus repetitions or the action string |
 | `on_budget_warn` | When a [budget gate](/safety/budget-gate/) soft line is crossed, once per run per dimension | The dimension and the numbers |
+| `on_repetition_detected` | When the [stream repetition guard](/core-data/repetition-guard/) aborts a degenerate generation loop (0.7.0) | `turn`, `period_bytes`, `repeats`, `partial_text_bytes` |
 | `on_run_end` | Every run exit: success, error, or cancel | `success`, `error`, `total_turns`, `duration_ms`, `calibration_ratio_bp`, `context_figure`, `unfinished_input` |
 | `reset` | Once per session start | Nothing |
 
