@@ -14,7 +14,8 @@ for code, a light **paper** and dark **dim** mode.
 |---|---|
 | `npm install` | install dependencies |
 | `npm run dev` | dev server at `localhost:4321` |
-| `npm run build` | static build into `dist/` (search index included) |
+| `npm run build` | static build into `dist/`: the search index and the whole knowledge base as one PDF |
+| `npm run build:pdf` | re-print the knowledge base PDF from the current `dist/` |
 | `npm run preview` | serve the production build locally |
 | `npm run port:kb` | re-port the knowledge base markdown (see below) |
 
@@ -35,6 +36,29 @@ the site builds anywhere without extra steps.
 - maps folder `README.md` files to section index pages.
 
 Ported output is committed, so the site builds standalone.
+
+## The knowledge base as a PDF
+
+Every build also prints the whole knowledge base into
+`dist/loopctl-knowledge-base.pdf`, served at `/loopctl-knowledge-base.pdf`:
+about 330 A4 pages, typeset as a paper (a title block with an abstract on
+page one, numbered sections in a serif, justified paragraphs, rule-only
+tables, typewriter code, a centred page number), with a table of
+contents, bookmarks per section and page, the mermaid diagrams, and page links
+that jump inside the file. The site offers it through a PDF icon beside the
+theme toggle in the knowledge base header (it downloads the file), and on the
+landing page a quiet View PDF / Download PDF row under the section list, a
+footer link, and a line on the guide page.
+
+`scripts/build-pdf.mjs` runs after `astro build`. It serves `dist/` over a
+local port, opens a real page in headless Chrome (puppeteer), and replaces the
+body with every page's content in sidebar order, so the PDF is exactly what the
+site renders: the built stylesheets and syntax colours all apply, and links
+between pages become anchors. `scripts/kb-print.css` re-typesets that content
+for A4 (STIX Two Text at 10pt, headings numbered `1`, `1.1`, `1.1.1`). The fonts are embedded as devDependencies
+(`@fontsource/stix-two-text`, `@fontsource/jetbrains-mono`, with DejaVu Serif
+and Mono for arrows and mathematical signs), so the file typesets the same on
+a CI runner as locally.
 
 ### Workflow for a content change
 

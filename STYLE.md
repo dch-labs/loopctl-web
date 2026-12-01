@@ -168,6 +168,10 @@ fact the page already carries, so a facts run is not clean at zero:
   doubling floor; and the `engine/termination.md` path block's old length-cut
   lines (`above`, `honest`, two arrows), rewritten for the anchored arm with
   `CompactionStalled` and `ContextExceeded` kept.
+- The 2026-11-30 accuracy audit, two names the crate never had: `budget_gate` in
+  `file-reference/examples-tests.md`, a test that does not exist, and
+  `MemoryExtractor` in `file-reference/index.md`, the extractor module's entry
+  points are `extract` and `ExtractionStrategy`.
 
 Measured against the text before the 2026-11-22 wording pass, `master` at
 `0dbbe3e`, the corpus sits at 79 flagged pages. That is the pass line. Treat a

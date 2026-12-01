@@ -201,6 +201,16 @@ html[data-kb] .theme-icon-btn:hover {
   color: var(--ink);
 }
 
+html[data-kb] .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html[data-kb] a.theme-icon-btn {
+  text-decoration: none;
+}
+
 /* ---- sidebar: a list of links ----------------------------------------- */
 
 html[data-kb] nav.sidebar,
@@ -1207,7 +1217,7 @@ html[data-kb] .main-frame {
     align-self: center;
   }
 
-  html[data-kb] #theme-icon-toggle {
+  html[data-kb] #header-actions {
     grid-column: 3;
     grid-row: 1;
     align-self: center;

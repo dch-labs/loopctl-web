@@ -14,15 +14,12 @@ import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, dirname, resolve, relative } from "node:path";
 
 const ROOT = "src/content/docs";
-
-// The numbers from STYLE.md. avgSentence is the hard line; its target is 17.
+const ASSET_EXTENSIONS = new Set(["pdf", "zip", "png", "jpg", "jpeg", "svg", "webp"]);
 const LIMITS = {
   avgSentence: 20, maxSentence: 30, paraWords: 50, emdash: 0, semi: 0,
   youPerK: 15, parenPerK: 3, verbPerK: 15,
 };
-
 const ACTION = /\b(?:can|cannot|must|need|needs|run|runs|running|set|sets|pass|passes|call|calls|add|adds|use|uses|write|writes|keep|keeps|make|makes|let|lets|read|reads|send|sends|return|returns|build|builds|define|defines|start|starts|stop|stops|check|checks|give|gives|try|tries)\b/gi; // a sentence-initial "Set the threshold" is still a plain verb
-
 const argv = process.argv.slice(2);
 const strict = argv.includes("--strict");
 const only = argv.filter((a) => !a.startsWith("--"));
@@ -161,7 +158,8 @@ for (const file of selected) {
     if (fence) continue;
     for (const m of line.matchAll(/\]\(([^)\s]+)\)/g)) {
       const href = m[1];
-      if (/^(https?:|mailto:)/.test(href)) continue;
+      const ext = href.split(/[?#]/).pop().split(".").pop().toLowerCase();
+      if (/^(https?:|mailto:)/.test(href) || ASSET_EXTENSIONS.has(ext)) continue;
       let target = href;
       let anchor = null;
       const h = href.indexOf("#");

@@ -6,7 +6,7 @@ This file holds `LoopMachine`, the core: pure, serializable state that decides e
 
 ## Key items
 
-The fields are `state`, `history`, `pending`, `pending_tools`, `turns_taken`, `context_tokens`, `cancelled`, and `last_compaction_tokens`.
+The fields are `state`, `history`, `pending`, `turns_taken`, `context_tokens`, `cancelled`, `pending_tools`, and `deferred_compaction`.
 
 There is also `deferred_compaction`, new in 0.4.0. You use it as the latch for a threshold pass that declined while your payload fit.
 

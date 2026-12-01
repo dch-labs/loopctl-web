@@ -100,7 +100,7 @@ Two more places settings live:
 Configuration can legitimately change in two places after construction:
 
 - [`switch_model`](/engine/model-switch/) can update the context window when the model changes.
-- Every setter on `BareLoop`, such as `set_memory`, `set_pipeline`, and `set_observer`, must run before your first `run()`. Debug builds panic with `debug_assert_idle`, and release builds misbehave instead.
+- Every setter on `BareLoop`, such as `set_memory`, `set_pipeline`, and `set_stream_handler`, must run before your first `run()`. Debug builds panic with `debug_assert_idle`, and release builds misbehave instead.
 
 ## A worked example, small local model
 

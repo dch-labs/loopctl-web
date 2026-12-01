@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/build-pdf.mjs",
+    "build:pdf": "node scripts/build-pdf.mjs",
     "preview": "node scripts/preview.mjs",
     "port:kb": "node scripts/port-kb.mjs",
     "style": "node scripts/style.mjs",
@@ -17,5 +18,12 @@
     "astro": "^7.2.9",
     "mermaid": "^11.17.2"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@fontsource/dejavu-mono": "^5.3.0",
+    "@fontsource/dejavu-serif": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/stix-two-text": "^5.3.0",
+    "puppeteer": "^25.19.0"
+  }
 }

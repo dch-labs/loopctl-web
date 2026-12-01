@@ -6,6 +6,8 @@ This is a complete, plain-language guide to loopctl, the Rust framework for buil
 
 This knowledge base is written for end users like you. Every concept is explained at first use, every abbreviation is decoded in the [Glossary](/glossary/), and every claim is grounded in the source code of the crate.
 
+Prefer one file? [View the whole knowledge base as a PDF](/loopctl-knowledge-base.pdf), or <a href="/loopctl-knowledge-base.pdf" download>download the PDF</a>.
+
 ## Start here
 
 If you are new to loopctl, read these four pages in order, because they build on each other. Once you finish them, you will know which section to open for any question that comes up later:

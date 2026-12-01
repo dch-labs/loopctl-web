@@ -139,7 +139,7 @@ The tables below gather those pages by area, and every row links to the deep div
 | [`memory/file.rs`](/file-reference/memory-file/) | `FileMemoryStore`: JSONL persistence that survives a restart (`file_memory`). |
 | [`memory/trajectory.rs`](/file-reference/memory-trajectory/) + [`memory/trajectory/sink.rs`](/file-reference/memory-trajectory/) | `TrajectoryObserver`: each run as a serializable record (memory + JSONL ledger). |
 | [`memory/consolidate.rs`](/file-reference/memory-consolidate/) | Quality scoring, category-weighted decay, duplicate merging: the consolidation primitives. |
-| [`memory/extractor.rs`](/file-reference/memory-extractor/) | Mines learned memories from recorded runs (`MemoryExtractor`). |
+| [`memory/extractor.rs`](/file-reference/memory-extractor/) | Mines learned memories from recorded runs (`extract`, `ExtractionStrategy`). |
 | [`memory/vector.rs`](/file-reference/memory-vector/) | `EmbeddingProvider` + `VectorIndex` primitives and reference impls (`vector_index`). |
 | [`memory/vector_memory.rs`](/file-reference/memory-vector-memory/) | `VectorMemoryStore`: the semantic `LoopMemory` backend + the golden-set bar (`vector_memory`). |
 | [`memory/search_tool.rs`](/file-reference/memory-search-tool/) | `SearchMemoriesTool`: the model-callable memory search. |

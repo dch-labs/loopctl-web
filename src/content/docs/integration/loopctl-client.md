@@ -68,7 +68,7 @@ Three cases reject, and each names both sides: a foreign family, a server below 
 | Loops | `ls`, `get` |
 | Runs | `start`, `get`, `stop` |
 | Gates | `ls`, then `approve` or `deny` with reasons |
-| Schedules | `ls`, `run_now` |
+| Schedules | `ls`, `run_now` (`run_schedule_now`) |
 
 Your observation surface is `subscribe(loop, since)`, which returns an SSE stream. Its `id:` is your resume cursor, and its `data:` carries one trajectory-JSONL event.
 

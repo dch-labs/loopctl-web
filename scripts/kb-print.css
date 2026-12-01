@@ -1,0 +1,578 @@
+/* Print stylesheet for the knowledge base PDF (scripts/build-pdf.mjs).
+ *
+ * Applied on top of the site's own stylesheets inside the document headless
+ * Chrome prints, so the content and its syntax colours are the built site's.
+ * A serif text face, numbered headings, justified paragraphs with hyphenation,
+ * rule-only tables, typewriter code, blue links, a title block with an
+ * abstract on page one, and a centred page number. Fonts are embedded by the
+ * script through the placeholders, so the file typesets the same on a CI
+ * runner as on a laptop. */
+
+/* Static instances under private family names, so no system font of the same
+ * name can be picked for a weight or style these lack, and the variable font
+ * is not substituted: Chrome embeds a variable font as Type 3 glyph outlines. */
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,__SERIF_400__) format('woff2');
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,__SERIF_400I__) format('woff2');
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url(data:font/woff2;base64,__SERIF_700__) format('woff2');
+}
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: italic;
+  font-weight: 700;
+  font-display: block;
+  src: url(data:font/woff2;base64,__SERIF_700I__) format('woff2');
+}
+
+/* The serif subset lacks arrows and comparison signs; DejaVu Serif supplies
+ * those, and only those, so it never stands in for ordinary text. */
+@font-face {
+  font-family: 'DejaVu Serif Fallback';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,__SERIF_FALLBACK_400__) format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2070-209F, U+2500-257F, U+2580-259F, U+25A0-25FF, U+2713-2714, U+2212;
+}
+@font-face {
+  font-family: 'DejaVu Serif Fallback';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url(data:font/woff2;base64,__SERIF_FALLBACK_700__) format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2070-209F, U+2500-257F, U+2580-259F, U+25A0-25FF, U+2713-2714, U+2212;
+}
+
+/* Typewriter, for code. */
+@font-face {
+  font-family: 'KB Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,__MONO_400__) format('woff2');
+}
+@font-face {
+  font-family: 'KB Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url(data:font/woff2;base64,__MONO_700__) format('woff2');
+}
+@font-face {
+  font-family: 'DejaVu Sans Mono Fallback';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,__MONO_FALLBACK_400__) format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2070-209F, U+2500-257F, U+2580-259F, U+25A0-25FF, U+2713-2714, U+2212;
+}
+@font-face {
+  font-family: 'DejaVu Sans Mono Fallback';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url(data:font/woff2;base64,__MONO_FALLBACK_700__) format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2070-209F, U+2500-257F, U+2580-259F, U+25A0-25FF, U+2713-2714, U+2212;
+}
+
+/* ---- the page ------------------------------------------------------------ */
+
+html[data-kb] body.kb-print {
+  --kb-serif: __SERIF_STACK__;
+  --kb-mono: __MONO_STACK__;
+  --font-body: var(--kb-serif);
+  --font-display: var(--kb-serif);
+  --font-mono-ui: var(--kb-mono);
+  --sl-font: var(--kb-serif);
+  --sl-font-mono: var(--kb-mono);
+  --__sl-font-mono: var(--kb-mono);
+  font-family: var(--kb-serif);
+  font-size: 10pt;
+  line-height: 1.3;
+  font-weight: 400;
+  color: #000000;
+  background: #ffffff;
+  margin: 0;
+  padding: 0;
+  display: block;
+  width: auto;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Paragraph indent, except for the first paragraph after a heading. */
+html[data-kb] body.kb-print p {
+  margin: 0;
+  text-indent: 1.5em;
+  orphans: 2;
+  widows: 2;
+}
+html[data-kb] body.kb-print h1 + p,
+html[data-kb] body.kb-print h2 + p,
+html[data-kb] body.kb-print h3 + p,
+html[data-kb] body.kb-print h4 + p,
+html[data-kb] body.kb-print h5 + p,
+html[data-kb] body.kb-print h6 + p,
+html[data-kb] body.kb-print .kb-page-head + p,
+html[data-kb] body.kb-print .kb-page-body > p:first-child,
+html[data-kb] body.kb-print li p,
+html[data-kb] body.kb-print td p,
+html[data-kb] body.kb-print th p {
+  text-indent: 0;
+}
+html[data-kb] body.kb-print li p {
+  margin: 0 0 3pt;
+}
+
+/* Lists. */
+html[data-kb] body.kb-print ul,
+html[data-kb] body.kb-print ol {
+  margin: 4pt 0 6pt;
+  padding-left: 2.2em !important;
+}
+html[data-kb] body.kb-print li {
+  margin: 0 0 2.5pt;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print li > ul,
+html[data-kb] body.kb-print li > ol {
+  margin: 2.5pt 0 0;
+}
+html[data-kb] body.kb-print ul {
+  list-style-type: disc;
+}
+html[data-kb] body.kb-print ul ul {
+  list-style-type: circle;
+}
+html[data-kb] body.kb-print ul ul ul {
+  list-style-type: square;
+}
+html[data-kb] body.kb-print ol {
+  list-style-type: decimal;
+}
+html[data-kb] body.kb-print ol ol {
+  list-style-type: lower-alpha;
+}
+html[data-kb] body.kb-print ol ol ol {
+  list-style-type: lower-roman;
+}
+
+/* Links: blue, no underlines. */
+html[data-kb] body.kb-print a {
+  color: #0000ff;
+  text-decoration: none;
+}
+html[data-kb] body.kb-print .header-anchor {
+  display: none !important;
+}
+html[data-kb] body.kb-print hr {
+  border: 0;
+  border-top: 0.4pt solid #000000;
+  margin: 8pt 0;
+}
+/* Quotes: indented, no bar. */
+html[data-kb] body.kb-print blockquote {
+  margin: 6pt 2em;
+  padding: 0;
+  border: 0;
+  color: #000000;
+}
+html[data-kb] body.kb-print blockquote p {
+  text-indent: 0;
+}
+html[data-kb] body.kb-print strong,
+html[data-kb] body.kb-print b {
+  font-weight: 700;
+}
+html[data-kb] body.kb-print em,
+html[data-kb] body.kb-print i {
+  font-style: italic;
+}
+
+/* ---- title block and abstract (page one) --------------------------------- */
+
+html[data-kb] body.kb-print .kb-title {
+  display: block;
+  height: auto;
+  margin: 12mm 0 0;
+  padding: 0;
+  text-align: center;
+}
+html[data-kb] body.kb-print .kb-doc-title {
+  font-size: 17.5pt;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 16pt;
+  text-align: center;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-doc-author {
+  font-size: 11.5pt;
+  margin: 0;
+  text-align: center;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-doc-date {
+  font-size: 11.5pt;
+  margin: 0 0 22pt;
+  text-align: center;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-abstract {
+  width: 78%;
+  margin: 0 auto;
+  text-align: justify;
+}
+html[data-kb] body.kb-print .kb-abstract-title {
+  font-weight: 700;
+  margin: 0 0 5pt;
+  text-align: center;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-abstract p {
+  margin: 0;
+  text-indent: 0;
+}
+
+/* ---- table of contents ----------------------------------------------------- */
+
+html[data-kb] body.kb-print .kb-toc {
+  break-before: page;
+}
+html[data-kb] body.kb-print .kb-toc-kicker {
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 10pt;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 10pt;
+  line-height: 1.35;
+  text-align: left;
+}
+html[data-kb] body.kb-print .kb-toc-section {
+  margin: 0;
+  padding: 0;
+}
+html[data-kb] body.kb-print .kb-toc-section > a {
+  display: block;
+  font-weight: 700;
+  color: #000000;
+  text-decoration: none;
+  margin: 9pt 0 2pt;
+  text-indent: 0;
+  break-after: avoid;
+}
+html[data-kb] body.kb-print .kb-toc-num {
+  display: inline-block;
+  width: 3.4em;
+}
+html[data-kb] body.kb-print .kb-toc-num-section {
+  width: 1.9em;
+}
+html[data-kb] body.kb-print .kb-toc-section ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+html[data-kb] body.kb-print .kb-toc-section li {
+  margin: 0;
+  padding: 0.8pt 0 0.8pt 1.9em;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-toc-section li a {
+  color: #000000;
+  text-decoration: none;
+}
+
+/* ---- sections and pages, numbered ---------------------------------------- */
+
+html[data-kb] body.kb-print .kb-num {
+  display: inline-block;
+}
+html[data-kb] body.kb-print .kb-num-section {
+  width: 2em;
+}
+html[data-kb] body.kb-print .kb-num-page {
+  width: 3.4em;
+}
+html[data-kb] body.kb-print .kb-num-h3,
+html[data-kb] body.kb-print .kb-num-h4 {
+  width: 4.2em;
+  font-style: normal;
+}
+
+/* Section titles start a new page. */
+html[data-kb] body.kb-print .kb-section-head {
+  break-before: page;
+  margin: 0 0 8pt;
+  padding: 0;
+  border: 0;
+  break-after: avoid;
+}
+html[data-kb] body.kb-print .kb-section-head h1 {
+  font-family: var(--kb-serif);
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  color: #000000;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+  hyphens: none;
+}
+html[data-kb] body.kb-print .kb-page {
+  break-before: auto;
+}
+/* A section of one page (the guide, the glossary) is its own title. */
+html[data-kb] body.kb-print .kb-page-solo > .kb-page-head {
+  display: none;
+}
+/* Page titles flow after the previous page. */
+html[data-kb] body.kb-print .kb-page-head {
+  margin: 14pt 0 0;
+  padding: 0;
+  border: 0;
+  break-after: avoid;
+}
+html[data-kb] body.kb-print .kb-section > .kb-page:first-of-type > .kb-page-head {
+  margin-top: 0;
+}
+html[data-kb] body.kb-print .kb-page-head h2 {
+  font-family: var(--kb-serif);
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  color: #000000;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+  hyphens: none;
+}
+/* Where the page lives online, kept small and grey. */
+html[data-kb] body.kb-print .kb-page-url {
+  font-family: var(--kb-mono);
+  font-size: 8.5pt;
+  color: #555555;
+  margin: 1pt 0 5pt;
+  text-align: left;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-page-url a {
+  color: #555555;
+  text-decoration: none;
+}
+/* Page headings: bold, numbered. */
+html[data-kb] body.kb-print .kb-page h3 {
+  font-size: 11pt;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.2;
+  margin: 11pt 0 4pt;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+  hyphens: none;
+  break-after: avoid;
+}
+/* One level further: bold italic, numbered. */
+html[data-kb] body.kb-print .kb-page h4 {
+  font-size: 10.5pt;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+  margin: 9pt 0 3pt;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+  hyphens: none;
+  break-after: avoid;
+}
+html[data-kb] body.kb-print .kb-page h5,
+html[data-kb] body.kb-print .kb-page h6 {
+  font-size: 10pt;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+  margin: 8pt 0 3pt;
+  border: 0;
+  text-align: left;
+  text-indent: 0;
+  hyphens: none;
+  break-after: avoid;
+}
+
+/* ---- code: typewriter, no boxes ------------------------------------------ */
+
+/* Expressive Code sets its own (system) stack on every code line, through a
+ * variable it defines on each block inside a cascade layer; an unlayered rule
+ * on the same selector wins. */
+html[data-kb] body.kb-print .expressive-code {
+  --ec-codeFontFml: var(--kb-mono);
+  --ec-uiFontFml: var(--kb-mono);
+  font-family: var(--kb-mono);
+  font-size: 8.5pt !important;
+  line-height: 1.3;
+  margin: 6pt 0 8pt !important;
+}
+html[data-kb] body.kb-print .expressive-code.keep {
+  break-inside: avoid;
+}
+html[data-kb] body.kb-print .expressive-code .frame {
+  overflow: visible !important;
+  break-inside: auto;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #f3f3f3 !important;
+}
+html[data-kb] body.kb-print .expressive-code pre {
+  margin: 0 !important;
+  padding: 6pt 8pt !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  overflow: visible !important;
+  white-space: pre-wrap !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-size: inherit !important;
+  line-height: 1.3 !important;
+  text-align: left;
+  hyphens: none;
+}
+html[data-kb] body.kb-print .expressive-code .ec-line {
+  white-space: pre-wrap !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+html[data-kb] body.kb-print .expressive-code .copy {
+  display: none !important;
+}
+html[data-kb] body.kb-print .expressive-code .header:empty {
+  display: none;
+}
+html[data-kb] body.kb-print .expressive-code figcaption.header {
+  font-family: var(--kb-mono);
+  font-size: 8pt;
+  color: #555555;
+  background: none !important;
+  border: 0 !important;
+  border-bottom: 0.4pt solid #dddddd !important;
+  border-radius: 0 !important;
+  padding: 2pt 8pt !important;
+  text-align: left;
+}
+html[data-kb] body.kb-print .kb-page :not(pre) > code {
+  font-family: var(--kb-mono);
+  font-size: 0.9em !important;
+  background: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: inherit;
+  hyphens: none;
+}
+
+/* ---- tables: rules only --------------------------------------------------- */
+
+html[data-kb] body.kb-print .kb-page table {
+  width: auto !important;
+  max-width: 100%;
+  font-size: 9.5pt !important;
+  line-height: 1.25;
+  margin: 8pt auto 10pt !important;
+  display: table;
+  border-collapse: collapse;
+  border-top: 1pt solid #000000;
+  border-bottom: 1pt solid #000000;
+  text-align: left;
+  hyphens: auto;
+}
+html[data-kb] body.kb-print .kb-page th,
+html[data-kb] body.kb-print .kb-page td {
+  padding: 3pt 6pt !important;
+  border: 0 !important;
+  background: none !important;
+  font-weight: 400;
+  vertical-align: top;
+  break-inside: avoid;
+  text-indent: 0;
+}
+html[data-kb] body.kb-print .kb-page thead th {
+  border-bottom: 0.6pt solid #000000 !important;
+  font-weight: 700;
+}
+html[data-kb] body.kb-print .kb-page thead {
+  display: table-header-group;
+}
+html[data-kb] body.kb-print .kb-page table.keep {
+  break-inside: avoid;
+}
+/* Tables whose first column is a row of short labels keep each label on one
+ * line (marked by the script). */
+html[data-kb] body.kb-print .kb-page table.kb-first-nowrap > tr > :first-child,
+html[data-kb] body.kb-print .kb-page table.kb-first-nowrap > thead > tr > :first-child,
+html[data-kb] body.kb-print .kb-page table.kb-first-nowrap > tbody > tr > :first-child {
+  white-space: nowrap;
+}
+
+/* ---- figures: centred, no frame ------------------------------------------- */
+
+html[data-kb] body.kb-print .mermaid-figure {
+  position: static !important;
+  height: auto !important;
+  margin: 10pt 0 12pt !important;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  overflow: visible !important;
+  break-inside: avoid;
+  text-align: center;
+}
+html[data-kb] body.kb-print .mermaid-figure .mermaid-view {
+  height: auto !important;
+  overflow: visible !important;
+}
+/* Diagram labels are not document paragraphs: the page's paragraph indent
+ * would move a centred line off centre. */
+html[data-kb] body.kb-print .mermaid-figure p,
+html[data-kb] body.kb-print .mermaid-figure div,
+html[data-kb] body.kb-print .mermaid-figure span {
+  text-indent: 0;
+  hyphens: none;
+  margin: 0;
+}
+html[data-kb] body.kb-print .kb-mermaid-source {
+  font-family: var(--kb-mono);
+  font-size: 8pt;
+  white-space: pre-wrap;
+  text-align: left;
+}

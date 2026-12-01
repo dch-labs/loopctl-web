@@ -63,6 +63,7 @@ loopctl/
 │   │                       fallback.rs — the never-fail chain (quality-descending, terminal truncate)
 │   │                       demote.rs — evicted turns become retrievable memories
 │   │                       rolling.rs — the rolling compactor over retention classes
+│   │                       truncating.rs — the never-fail truncator (head + recent tail), `types.rs` its shared types
 │   ├── cancel.rs           the cancellation signal (cooperative Ctrl-C)
 │   ├── config.rs           SessionConfig — session-level settings
 │   ├── error.rs            LoopError — the one error enum for everything

@@ -131,7 +131,7 @@ Most subsystems document their own counters inline. Compaction has `loopctl.comp
 
 - **`loopctl.tools.calls`** fires one event per settled dispatch on both dispatch paths, the direct registry and the middleware pipeline. It is emitted at the single exit they share, so no call is double-counted and none is missed. Fields are `tool`, `outcome` as `ok` or `error`, and `duration_ms`.
 
-- **`loopctl.memory.retrieve.results`** fires one event per memory retrieve, labeled by `trigger`. The label is `turn` for the engine's passive per-turn retrieve and `tool` for an active search your model ran through `SearchMemories`. Both carry `outcome`, `k_requested`, and `k_returned`, which makes the passive-versus-active split in [Memory](/extensions/memory/) visible in the stream.
+- **`loopctl.memory.retrieve.results`** fires one event per memory retrieve, labeled by `trigger`. The label is `turn` for the engine's passive per-turn retrieve and `tool` for an active search your model ran through `SearchMemoriesTool`. Both carry `outcome`, `k_requested`, and `k_returned`, which makes the passive-versus-active split in [Memory](/extensions/memory/) visible in the stream.
 
 - **Span to counter renames** moved several 0.3.x span-style events into counter style under the `loopctl.` prefix. Notably `vector.index.search` became `loopctl.vector.index.search` and `vector.embed` became `loopctl.vector.embed`, so every vector tier, whether linear, HNSW, Qdrant, or pgvector, now emits the same names.
 
